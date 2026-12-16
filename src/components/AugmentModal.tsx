@@ -1,12 +1,13 @@
 import React from 'react';
 import { RefreshCw, Sparkles } from 'lucide-react';
-import { AUGMENT_MAP, BOSSES, RARITY_META } from '../game/data';
+import { AUGMENT_MAP, BOSSES, CLASS_SYNERGY_MAP, RARITY_META } from '../game/data';
 import { AugmentId } from '../game/types';
 import { AugmentIcon } from './AugmentIcon';
 
 interface AugmentModalProps {
   stageIndex: number;
   choices: AugmentId[];
+  ownedAugments: AugmentId[];
   rerollsLeft: number;
   onChoose: (id: AugmentId) => void;
   onReroll: () => void;
@@ -15,11 +16,15 @@ interface AugmentModalProps {
 export const AugmentModal: React.FC<AugmentModalProps> = ({
   stageIndex,
   choices,
+  ownedAugments,
   rerollsLeft,
   onChoose,
   onReroll,
 }) => {
   const nextBoss = BOSSES[stageIndex];
+
+  const ownedSynergyCount = (synergyId: string) =>
+    ownedAugments.filter((ownedId) => AUGMENT_MAP[ownedId]?.synergyClass === synergyId).length;
 
   return (
     <div className="modal-backdrop">
@@ -87,6 +92,35 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                   <div className="augment-card-eng">{aug.englishName}</div>
                   <div className="augment-card-tag">{aug.shortTag}</div>
                   <p className="augment-card-desc">{aug.description}</p>
+                  {aug.synergyClass && (() => {
+                    const synergy = CLASS_SYNERGY_MAP[aug.synergyClass];
+                    const current = ownedSynergyCount(synergy.id);
+                    const willComplete = current === synergy.required - 1;
+                    const alreadyActive = current >= synergy.required;
+                    return (
+                      <div
+                        className={`synergy-preview-box ${
+                          willComplete
+                            ? 'synergy-preview-complete'
+                            : alreadyActive
+                              ? 'synergy-preview-active'
+                              : ''
+                        }`}
+                        style={{
+                          borderColor: willComplete || alreadyActive ? synergy.color : undefined,
+                        }}
+                      >
+                        <div className="synergy-preview-title" style={{ color: synergy.color }}>
+                          {willComplete
+                            ? `★ ${synergy.className} ${synergy.required}세트 완성 · ${synergy.name}`
+                            : alreadyActive
+                              ? `${synergy.className} ${synergy.required}세트 활성 (${current}/${synergy.required})`
+                              : `${synergy.className} 시너지 (${current + 1}/${synergy.required}) · ${synergy.name}`}
+                        </div>
+                        <div className="synergy-preview-desc">{synergy.shortEffect}</div>
+                      </div>
+                    );
+                  })()}
                 </div>
               </button>
             );

@@ -28,6 +28,7 @@ import {
   detonateHazardsAndRunBossEffects,
   getLegalMoves,
   getPieceAt,
+  getSynergyProgress,
   getThreatenedKings,
   hasAugment,
   rollAugmentChoices,
@@ -236,6 +237,8 @@ export const App: React.FC = () => {
     playSound('skill');
     setGameState((prev) => (prev ? activateTimeWarp(prev) : prev));
   };
+
+  const synergyProgress = useMemo(() => getSynergyProgress(ownedAugments), [ownedAugments]);
 
   return (
     <div
@@ -523,6 +526,48 @@ export const App: React.FC = () => {
               <h3 className="panel-heading">
                 <Sparkles size={15} /> 보유 증강 ({ownedAugments.length})
               </h3>
+              {synergyProgress.length > 0 && (
+                <div className="synergy-list" aria-label="직업 시너지">
+                  {synergyProgress.map(({ synergy, count, active }) => (
+                    <div
+                      key={synergy.id}
+                      className={`synergy-item ${active ? 'synergy-item-active' : 'synergy-item-pending'}`}
+                      style={
+                        active
+                          ? {
+                              borderColor: `${synergy.color}99`,
+                              background: `${synergy.color}18`,
+                            }
+                          : undefined
+                      }
+                    >
+                      <div className="synergy-item-top">
+                        <span
+                          className="synergy-item-title"
+                          style={{ color: active ? synergy.color : undefined }}
+                        >
+                          {synergy.className} · {synergy.name}
+                        </span>
+                        <span
+                          className="synergy-count-pill"
+                          style={
+                            active
+                              ? {
+                                  color: synergy.color,
+                                  borderColor: `${synergy.color}88`,
+                                  background: `${synergy.color}22`,
+                                }
+                              : undefined
+                          }
+                        >
+                          {count}/{synergy.required} {active ? '활성' : ''}
+                        </span>
+                      </div>
+                      <p className="synergy-item-desc">{synergy.shortEffect}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
               <div className="owned-augments-list">
                 {ownedAugments.map((id) => {
                   const aug = AUGMENT_MAP[id];
@@ -569,6 +614,7 @@ export const App: React.FC = () => {
         <AugmentModal
           stageIndex={stageIndex}
           choices={draftChoices}
+          ownedAugments={ownedAugments}
           rerollsLeft={rerollsLeft}
           onChoose={handleChooseAugment}
           onReroll={handleRerollAugments}

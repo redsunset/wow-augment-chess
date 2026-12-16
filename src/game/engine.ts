@@ -1,4 +1,4 @@
-import { AUGMENTS, BOSSES, FACTIONS } from './data';
+import { AUGMENT_MAP, AUGMENTS, BOSSES, CLASS_SYNERGIES, CLASS_SYNERGY_MAP, FACTIONS } from './data';
 import {
   AugmentId,
   Coord,
@@ -10,6 +10,8 @@ import {
   PieceType,
   Rarity,
   Side,
+  SynergyClassId,
+  SynergyProgress,
 } from './types';
 
 export const BOARD_SIZE = 8;
@@ -20,6 +22,39 @@ export function inBounds(row: number, col: number): boolean {
 
 export function hasAugment(state: GameState, id: AugmentId): boolean {
   return state.augments.includes(id);
+}
+
+export function getSynergyProgress(augments: AugmentId[]): SynergyProgress[] {
+  const counts = new Map<SynergyClassId, number>();
+  for (const id of augments) {
+    const sc = AUGMENT_MAP[id]?.synergyClass;
+    if (sc) {
+      counts.set(sc, (counts.get(sc) ?? 0) + 1);
+    }
+  }
+
+  return CLASS_SYNERGIES.map((synergy) => {
+    const count = counts.get(synergy.id) ?? 0;
+    return {
+      synergy,
+      count,
+      active: count >= synergy.required,
+    };
+  })
+    .filter((entry) => entry.count > 0)
+    .sort((a, b) => Number(b.active) - Number(a.active) || b.count - a.count);
+}
+
+export function hasSynergy(state: GameState, synergyId: SynergyClassId): boolean {
+  const required = CLASS_SYNERGY_MAP[synergyId].required;
+  let count = 0;
+  for (const id of state.augments) {
+    if (AUGMENT_MAP[id]?.synergyClass === synergyId) {
+      count += 1;
+      if (count >= required) return true;
+    }
+  }
+  return false;
 }
 
 export function getPieceAt(pieces: Piece[], row: number, col: number): Piece | undefined {
@@ -215,12 +250,27 @@ export function createStageState(
     }
   }
 
+  // Apply Relic 2-set synergy: extra move on Turn 1
+  if (hasSynergy(state, 'relic')) {
+    state.playerMovesRemaining += 1;
+  }
+
   addLog(state, `[${boss.raidZone}] ${boss.name}: "${boss.quote}"`, 'boss');
   addLog(
     state,
     `${FACTIONS[faction].name} 원정대가 전투를 시작합니다! 적 보스(킹)를 처치하세요.`,
     'info'
   );
+
+  for (const entry of getSynergyProgress(state.augments)) {
+    if (entry.active) {
+      addLog(
+        state,
+        `직업 시너지 발동! [${entry.synergy.className} ${entry.synergy.required}세트: ${entry.synergy.name}] ${entry.synergy.shortEffect}`,
+        'augment'
+      );
+    }
+  }
 
   return state;
 }
@@ -613,7 +663,51 @@ export function applyMove(state: GameState, pieceId: string, to: Coord): GameSta
       }
     }
 
-    // Bonus move augments (Shadowstep / Windfury)
+    // Mage 2-set synergy: Queen/Bishop capture freezes nearest unfrozen non-king enemy
+    if (
+      (piece.type === 'queen' || piece.type === 'bishop') &&
+      capturedDefender &&
+      hasSynergy(next, 'mage')
+    ) {
+      let nearest: Piece | null = null;
+      let bestDist = Infinity;
+      for (const enemy of next.pieces) {
+        if (enemy.side === 'boss' && enemy.type !== 'king' && enemy.frozenTurns === 0) {
+          const dist = Math.abs(enemy.row - piece.row) + Math.abs(enemy.col - piece.col);
+          if (dist < bestDist) {
+            bestDist = dist;
+            nearest = enemy;
+          }
+        }
+      }
+      if (nearest) {
+        nearest.frozenTurns = 1;
+        addLog(
+          next,
+          '마법사 시너지 [비전 공명]! 가장 가까운 적 기물을 1턴간 빙결시켰습니다.',
+          'augment'
+        );
+        addPing(next, nearest.row, nearest.col, '비전 빙결!', '#3ec5ff');
+      }
+    }
+
+    // Warrior 2-set synergy: Pawn/Rook capture grants Divine Shield
+    if (
+      (piece.type === 'pawn' || piece.type === 'rook') &&
+      capturedDefender &&
+      hasSynergy(next, 'warrior') &&
+      !piece.hasShield
+    ) {
+      piece.hasShield = true;
+      addLog(
+        next,
+        '전사 시너지 [전투의 외침]! 처치한 아군 기물이 천상의 보호막을 획득했습니다.',
+        'augment'
+      );
+      addPing(next, piece.row, piece.col, '전투의 외침!', '#e08a4b');
+    }
+
+    // Bonus move augments & Rogue 2-set synergy
     const grantsShadowstep =
       piece.type === 'knight' &&
       capturedDefender &&
@@ -624,22 +718,26 @@ export function applyMove(state: GameState, pieceId: string, to: Coord): GameSta
       capturedDefender &&
       hasAugment(next, 'windfury') &&
       !piece.bonusMoveUsed;
+    const grantsRogueSynergy =
+      piece.type === 'pawn' &&
+      capturedDefender &&
+      hasSynergy(next, 'rogue') &&
+      !piece.bonusMoveUsed;
 
-    if (grantsShadowstep || grantsWindfury) {
+    if (grantsShadowstep || grantsWindfury || grantsRogueSynergy) {
       piece.bonusMoveUsed = true;
       next.playerMovesRemaining += 1;
-      // Only lock to this piece if no free Bloodlust move remains
+      // Only lock to this piece if no free Bloodlust/Relic move remains
       if (next.playerMovesRemaining === 2) {
         next.activePieceLockId = piece.id;
       }
-      addLog(
-        next,
-        grantsShadowstep
-          ? '그림자 밟기 발동! 나이트가 1회 추가 이동할 수 있습니다!'
-          : '바람의 격노 발동! 퀸이 1회 추가 이동할 수 있습니다!',
-        'augment'
-      );
-      addPing(next, piece.row, piece.col, '추가 행동!', '#36d96a');
+      const bonusMsg = grantsShadowstep
+        ? '그림자 밟기 발동! 나이트가 1회 추가 이동할 수 있습니다!'
+        : grantsWindfury
+          ? '바람의 격노 발동! 퀸이 1회 추가 이동할 수 있습니다!'
+          : '도적 시너지 [그림자 연격]! 폰이 1회 추가 이동할 수 있습니다!';
+      addLog(next, bonusMsg, 'augment');
+      addPing(next, piece.row, piece.col, '추가 행동!', grantsRogueSynergy ? '#f4e04d' : '#36d96a');
     }
   }
 
@@ -678,6 +776,27 @@ function startPlayerTurn(state: GameState): void {
     if (p.side === 'player') {
       p.bonusMoveUsed = false;
       if (p.frozenTurns > 0) p.frozenTurns -= 1;
+    }
+  }
+
+  // Paladin 2-set synergy: every 2 turns grant Divine Shield to a priority unshielded ally
+  if (hasSynergy(state, 'paladin') && state.turnNumber % 2 === 0) {
+    const priority: PieceType[] = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'];
+    let target: Piece | undefined;
+    for (const pieceType of priority) {
+      target = state.pieces.find(
+        (p) => p.side === 'player' && p.type === pieceType && !p.hasShield
+      );
+      if (target) break;
+    }
+    if (target) {
+      target.hasShield = true;
+      addLog(
+        state,
+        '성기사 시너지 [성스러운 빛]! 아군 기물 1기에게 천상의 보호막을 부여했습니다.',
+        'augment'
+      );
+      addPing(state, target.row, target.col, '성스러운 빛!', '#f3d27a');
     }
   }
 

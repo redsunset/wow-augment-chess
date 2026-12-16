@@ -6,6 +6,8 @@ export type PieceType = 'king' | 'queen' | 'rook' | 'bishop' | 'knight' | 'pawn'
 
 export type Rarity = 'uncommon' | 'rare' | 'epic' | 'legendary';
 
+export type SynergyClassId = 'mage' | 'warrior' | 'paladin' | 'rogue' | 'relic';
+
 export type BossId = 'ragnaros' | 'illidan' | 'lich_king' | 'deathwing';
 
 export type AugmentId =
@@ -115,10 +117,27 @@ export interface AugmentInfo {
   name: string;
   englishName: string;
   wowClass: string;
+  synergyClass?: SynergyClassId;
   rarity: Rarity;
   description: string;
   shortTag: string;
   iconKey: string;
+}
+
+export interface ClassSynergyInfo {
+  id: SynergyClassId;
+  className: string;
+  name: string;
+  required: number;
+  color: string;
+  shortEffect: string;
+  description: string;
+}
+
+export interface SynergyProgress {
+  synergy: ClassSynergyInfo;
+  count: number;
+  active: boolean;
 }
 
 export interface GameState {

@@ -7,6 +7,8 @@ import {
   createStageState,
   detonateHazardsAndRunBossEffects,
   getLegalMoves,
+  getSynergyProgress,
+  hasSynergy,
   rollAugmentChoices,
 } from './engine';
 
@@ -100,5 +102,81 @@ describe('WoW Augment Chess Engine', () => {
     expect(new Set(choices).size).toBe(3);
     expect(choices).not.toContain('blink');
     expect(choices).not.toContain('charge');
+  });
+
+  it('tracks class synergy progress and activates 2-set bonuses', () => {
+    const progress = getSynergyProgress(['blink', 'time_warp', 'charge']);
+    const mage = progress.find((p) => p.synergy.id === 'mage');
+    const warrior = progress.find((p) => p.synergy.id === 'warrior');
+    expect(mage?.count).toBe(2);
+    expect(mage?.active).toBe(true);
+    expect(warrior?.count).toBe(1);
+    expect(warrior?.active).toBe(false);
+
+    const state = createStageState('horde', 0, ['blink', 'time_warp']);
+    expect(hasSynergy(state, 'mage')).toBe(true);
+    expect(hasSynergy(state, 'warrior')).toBe(false);
+  });
+
+  it('triggers Mage 2-set synergy to freeze nearest enemy when Queen captures', () => {
+    const state = createStageState('horde', 0, ['blink', 'arcane_intellect']);
+    const queen = state.pieces.find((p) => p.side === 'player' && p.type === 'queen')!;
+    queen.row = 3;
+    queen.col = 3;
+    const victim = state.pieces.find((p) => p.side === 'boss' && p.type === 'pawn' && p.col === 3)!;
+    victim.row = 2;
+    victim.col = 3;
+
+    const next = applyMove(state, queen.id, { row: 2, col: 3 });
+    const frozenBossPieces = next.pieces.filter((p) => p.side === 'boss' && p.frozenTurns > 0);
+    expect(frozenBossPieces.length).toBe(1);
+  });
+
+  it('triggers Warrior 2-set synergy to grant Divine Shield when Pawn captures', () => {
+    const state = createStageState('horde', 0, ['charge', 'cleave']);
+    const pawn = state.pieces.find((p) => p.side === 'player' && p.type === 'pawn' && p.col === 2)!;
+    pawn.row = 3;
+    pawn.col = 2;
+    pawn.hasShield = false;
+    const enemy = state.pieces.find((p) => p.side === 'boss' && p.type === 'pawn')!;
+    enemy.row = 2;
+    enemy.col = 3;
+
+    const next = applyMove(state, pawn.id, { row: 2, col: 3 });
+    const movedPawn = next.pieces.find((p) => p.id === pawn.id);
+    expect(movedPawn?.hasShield).toBe(true);
+  });
+
+  it('triggers Paladin 2-set synergy on Turn 2 to shield priority ally', () => {
+    let state = createStageState('horde', 0, ['divine_shield', 'call_to_arms']);
+    const playerKing = state.pieces.find((p) => p.side === 'player' && p.type === 'king')!;
+    expect(playerKing.hasShield).toBe(false);
+
+    const pawn = state.pieces.find((p) => p.side === 'player' && p.type === 'pawn' && p.col === 0)!;
+    state = applyMove(state, pawn.id, { row: 5, col: 0 });
+    const bossMove = chooseBossMove(state);
+    state = detonateHazardsAndRunBossEffects(state, bossMove);
+
+    expect(state.turnNumber).toBe(2);
+    const updatedKing = state.pieces.find((p) => p.side === 'player' && p.type === 'king')!;
+    expect(updatedKing.hasShield).toBe(true);
+  });
+
+  it('triggers Rogue 2-set synergy for Pawn bonus move and Relic 2-set for Turn 1 extra move', () => {
+    const rogueState = createStageState('horde', 0, ['shadowstep', 'marked_for_death']);
+    const pawn = rogueState.pieces.find((p) => p.side === 'player' && p.type === 'pawn' && p.col === 4)!;
+    pawn.row = 3;
+    pawn.col = 4;
+    const enemy = rogueState.pieces.find((p) => p.side === 'boss' && p.type === 'pawn')!;
+    enemy.row = 2;
+    enemy.col = 4;
+
+    const afterCapture = applyMove(rogueState, pawn.id, { row: 2, col: 4 });
+    expect(afterCapture.turn).toBe('player');
+    expect(afterCapture.playerMovesRemaining).toBe(1);
+    expect(afterCapture.activePieceLockId).toBe(pawn.id);
+
+    const relicState = createStageState('horde', 0, ['sulfuras', 'warglaives']);
+    expect(relicState.playerMovesRemaining).toBe(2);
   });
 });

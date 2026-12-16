@@ -1,4 +1,12 @@
-import { AugmentInfo, BossInfo, FactionInfo, FactionId, Rarity } from './types';
+import {
+  AugmentInfo,
+  BossInfo,
+  ClassSynergyInfo,
+  FactionId,
+  FactionInfo,
+  Rarity,
+  SynergyClassId,
+} from './types';
 
 export const RARITY_META: Record<
   Rarity,
@@ -197,6 +205,7 @@ export const AUGMENTS: AugmentInfo[] = [
     name: '점멸',
     englishName: 'Blink',
     wowClass: '마법사',
+    synergyClass: 'mage',
     rarity: 'uncommon',
     shortTag: '퀸 장애물 무시',
     description: '아군 퀸이 다른 기물을 뛰어넘어 최대 4칸 거리까지 직선·대각선으로 이동/공격할 수 있습니다.',
@@ -207,6 +216,7 @@ export const AUGMENTS: AugmentInfo[] = [
     name: '돌진',
     englishName: 'Charge',
     wowClass: '전사',
+    synergyClass: 'warrior',
     rarity: 'uncommon',
     shortTag: '폰 상시 2칸 전진',
     description: '모든 아군 폰이 첫 이동 여부와 관계없이 앞이 비어 있다면 매 턴 2칸까지 전진할 수 있습니다.',
@@ -217,6 +227,7 @@ export const AUGMENTS: AugmentInfo[] = [
     name: '그림자 밟기',
     englishName: 'Shadowstep',
     wowClass: '도적',
+    synergyClass: 'rogue',
     rarity: 'uncommon',
     shortTag: '나이트 처치 시 재행동',
     description: '아군 나이트가 적 기물을 처치하면 이번 턴에 1회 추가 이동할 수 있습니다. (턴당 1회)',
@@ -227,6 +238,7 @@ export const AUGMENTS: AugmentInfo[] = [
     name: '강철의 의지',
     englishName: 'Iron Will',
     wowClass: '전사',
+    synergyClass: 'warrior',
     rarity: 'uncommon',
     shortTag: '전방 폰 4기 보호막',
     description: '전투 시작 시 중앙 4열(c~f)에 배치된 아군 폰들에게 천상의 보호막을 부여합니다.',
@@ -239,6 +251,7 @@ export const AUGMENTS: AugmentInfo[] = [
     name: '천상의 보호막',
     englishName: 'Divine Shield',
     wowClass: '성기사',
+    synergyClass: 'paladin',
     rarity: 'rare',
     shortTag: '룩·비숍 보호막',
     description: '전투 시작 시 모든 아군 룩과 비숍이 피격을 1회 무효화하는 천상의 보호막을 획득합니다.',
@@ -259,6 +272,7 @@ export const AUGMENTS: AugmentInfo[] = [
     name: '얼음 회오리',
     englishName: 'Frost Nova',
     wowClass: '마법사',
+    synergyClass: 'mage',
     rarity: 'rare',
     shortTag: '비숍 주변 빙결',
     description: '아군 비숍이 이동을 마치면 인접 8방향의 적 비-킹 기물을 1턴간 빙결시켜 이동을 봉쇄합니다.',
@@ -269,6 +283,7 @@ export const AUGMENTS: AugmentInfo[] = [
     name: '회전베기',
     englishName: 'Cleave',
     wowClass: '전사',
+    synergyClass: 'warrior',
     rarity: 'rare',
     shortTag: '룩 처치 시 인접 타격',
     description: '아군 룩이 적 기물을 처치하면, 도착 칸 상하좌우에 인접한 적 비-킹 기물 1기를 추가로 타격합니다.',
@@ -289,6 +304,7 @@ export const AUGMENTS: AugmentInfo[] = [
     name: '신병 소집',
     englishName: 'Call to Arms',
     wowClass: '성기사',
+    synergyClass: 'paladin',
     rarity: 'rare',
     shortTag: '3턴마다 폰 소환',
     description: '매 3턴 시작 시 아군 후방 빈 칸에 아군 폰 1기를 지원군으로 소환합니다.',
@@ -311,6 +327,7 @@ export const AUGMENTS: AugmentInfo[] = [
     name: '대마법사의 지혜',
     englishName: 'Arcane Intellect',
     wowClass: '마법사',
+    synergyClass: 'mage',
     rarity: 'epic',
     shortTag: '비숍 상하좌우 1칸',
     description: '모든 아군 비숍이 대각선 이동에 더해 상하좌우 1칸씩도 이동 및 공격할 수 있습니다.',
@@ -321,6 +338,7 @@ export const AUGMENTS: AugmentInfo[] = [
     name: '암살자의 표식',
     englishName: 'Marked for Death',
     wowClass: '도적',
+    synergyClass: 'rogue',
     rarity: 'epic',
     shortTag: '폰 정면 공격 가능',
     description: '모든 아군 폰이 대각선 앞뿐 아니라 정면 1칸 앞의 적 기물도 공격하여 처치할 수 있습니다.',
@@ -341,6 +359,7 @@ export const AUGMENTS: AugmentInfo[] = [
     name: '신성한 승천',
     englishName: 'Ascension',
     wowClass: '성기사',
+    synergyClass: 'paladin',
     rarity: 'epic',
     shortTag: '폰 6랭크 조기 승급',
     description: '아군 폰이 8랭크 끝까지 가지 않고 적 진영 6랭크(위에서 3번째 줄)에 도달하기만 해도 퀸으로 승급합니다.',
@@ -353,6 +372,7 @@ export const AUGMENTS: AugmentInfo[] = [
     name: '설퍼라스: 라그나로스의 손',
     englishName: 'Sulfuras, Hand of Ragnaros',
     wowClass: '전설 유물',
+    synergyClass: 'relic',
     rarity: 'legendary',
     shortTag: '룩 착지 시 십자 화염',
     description: '아군 룩이 이동을 마칠 때마다 상하좌우 1칸 내 모든 적 비-킹 기물을 불길로 타격합니다.',
@@ -363,6 +383,7 @@ export const AUGMENTS: AugmentInfo[] = [
     name: '아지노스의 전투검',
     englishName: 'Warglaives of Azzinoth',
     wowClass: '전설 유물',
+    synergyClass: 'relic',
     rarity: 'legendary',
     shortTag: '킹 2칸 돌진 + 보호막',
     description: '아군 킹이 직선·대각선 2칸까지 자유롭게 이동/공격할 수 있으며, 매 전투 시작 시 천상의 보호막을 얻습니다.',
@@ -373,6 +394,7 @@ export const AUGMENTS: AugmentInfo[] = [
     name: '시간 왜곡',
     englishName: 'Time Warp',
     wowClass: '마법사 전설',
+    synergyClass: 'mage',
     rarity: 'legendary',
     shortTag: '액티브: 적 턴 스킵',
     description: '전투당 1회 액티브 발동: 다음 보스 턴을 완전히 건너뛰고 아군이 즉시 한 턴을 더 진행합니다.',
@@ -383,6 +405,7 @@ export const AUGMENTS: AugmentInfo[] = [
     name: '티탄의 축복',
     englishName: 'Blessing of the Titans',
     wowClass: '전설 유물',
+    synergyClass: 'relic',
     rarity: 'legendary',
     shortTag: '전 주요기물 보호막 + 정예 나이트',
     description: '전투 시작 시 폰을 제외한 모든 아군 기물이 천상의 보호막을 얻고, 아군 진영에 정예 나이트 1기가 추가 참전합니다.',
@@ -393,3 +416,60 @@ export const AUGMENTS: AugmentInfo[] = [
 export const AUGMENT_MAP: Record<string, AugmentInfo> = Object.fromEntries(
   AUGMENTS.map((a) => [a.id, a])
 );
+
+export const CLASS_SYNERGIES: ClassSynergyInfo[] = [
+  {
+    id: 'mage',
+    className: '마법사',
+    name: '비전 공명',
+    required: 2,
+    color: '#3ec5ff',
+    shortEffect: '퀸·비숍 처치 시 최근접 적 1기 빙결',
+    description:
+      '아군 퀸 또는 비숍이 적 기물을 처치할 때마다, 가장 가까운 미빙결 적 비-킹 기물 1기를 1턴간 빙결시킵니다.',
+  },
+  {
+    id: 'warrior',
+    className: '전사',
+    name: '전투의 외침',
+    required: 2,
+    color: '#e08a4b',
+    shortEffect: '폰·룩 처치 시 천상의 보호막 획득',
+    description:
+      '아군 폰 또는 룩이 적 기물을 처치할 때마다 해당 기물이 천상의 보호막을 획득합니다.',
+  },
+  {
+    id: 'paladin',
+    className: '성기사',
+    name: '성스러운 빛',
+    required: 2,
+    color: '#f3d27a',
+    shortEffect: '매 2턴마다 아군 1기 보호막 부여',
+    description:
+      '매 2턴 시작 시 천상의 보호막이 없는 아군 기물 1기(킹→퀸→룩→비숍→나이트→폰 우선)에게 보호막을 부여합니다.',
+  },
+  {
+    id: 'rogue',
+    className: '도적',
+    name: '그림자 연격',
+    required: 2,
+    color: '#f4e04d',
+    shortEffect: '폰 처치 시 1회 추가 이동',
+    description:
+      '아군 폰이 적 기물을 처치하면 이번 턴에 1회 추가 이동할 수 있습니다. (턴당 1회)',
+  },
+  {
+    id: 'relic',
+    className: '전설 유물',
+    name: '티탄의 권능',
+    required: 2,
+    color: '#ff9624',
+    shortEffect: '전투 첫 턴 2회 연속 행동',
+    description:
+      '매 전투 시작 시 1턴에 아군 기물을 1회 추가로 이동할 수 있습니다. (첫 턴 2회 행동)',
+  },
+];
+
+export const CLASS_SYNERGY_MAP: Record<SynergyClassId, ClassSynergyInfo> = Object.fromEntries(
+  CLASS_SYNERGIES.map((s) => [s.id, s])
+) as Record<SynergyClassId, ClassSynergyInfo>;

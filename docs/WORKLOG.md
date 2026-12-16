@@ -70,3 +70,20 @@
 
 ### 다음 할 일
 - Phase 2 로드맵([docs/ROADMAP.md](./ROADMAP.md)) 진입: **직업 시너지 (세트 효과)** → **보스 & 난이도 확장** → **증강 플러그인 아키텍처 리팩토링**.
+
+---
+
+## 2026-12-16 (5차) — 직업 시너지 (세트 효과) 구현
+
+### 결론
+- **직업 시너지 5종 (2세트 효과)**: 동일 직업군 증강 2개 이상 보유 시 자동 발동하는 세트 효과(`마법사: 비전 공명`, `전사: 전투의 외침`, `성기사: 성스러운 빛`, `도적: 그림자 연격`, `전설 유물: 티탄의 권능`)를 엔진(`engine.ts`)과 데이터(`data.ts`)에 구현.
+- **드래프트 & 사이드 패널 UI**: `AugmentModal` 카드에 시너지 진행도 및 2세트 완성 예고 배지를 추가하고, 우측 `보유 증강` 패널 상단에 활성/진행 중 시너지 요약 영역을 배치.
+- **검증**: 시너지 단위 테스트 5건 추가 후 `npm test`(12/12) 및 `npm run build` 통과.
+
+### 주요 변경 파일
+- `src/game/types.ts`, `src/game/data.ts`, `src/game/engine.ts`, `src/game/engine.test.ts`
+- `src/components/AugmentModal.tsx`, `src/App.tsx`, `src/styles.css`
+- `docs/ROADMAP.md`, `docs/WORKLOG.md`
+
+### 다음 할 일
+- Phase 2 다음 항목([docs/ROADMAP.md](./ROADMAP.md)): **5단계 히든 보스 추가** → **신화+(Mythic+) 난이도 확장** → **증강 플러그인 아키텍처 리팩토링**.

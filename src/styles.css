@@ -1111,6 +1111,87 @@ button {
   margin-top: 4px;
 }
 
+/* Class Synergy (Set Bonus) */
+.synergy-preview-box {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  text-align: left;
+}
+
+.synergy-preview-complete {
+  background: rgba(243, 210, 122, 0.12);
+  box-shadow: 0 0 14px rgba(243, 210, 122, 0.2);
+}
+
+.synergy-preview-active {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.synergy-preview-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  margin-bottom: 2px;
+}
+
+.synergy-preview-desc {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #c7d1e8;
+}
+
+.synergy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.synergy-item {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.synergy-item-pending {
+  opacity: 0.72;
+}
+
+.synergy-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.synergy-item-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #d7e0f2;
+}
+
+.synergy-count-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: #b8c4dc;
+  white-space: nowrap;
+}
+
+.synergy-item-desc {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #c2cde4;
+}
+
 .augment-modal-footer {
   display: flex;
   justify-content: center;

@@ -143,3 +143,24 @@
 
 ### 다음 할 일
 - Phase 2 마지막 항목([docs/ROADMAP.md](./ROADMAP.md)): **증강 플러그인 확장 검증 & 학습 기록** (새 훅 구조 기반 신규 증강 추가·검증 및 `dev-study-log` 기술 문서 정리).
+
+---
+
+## 2026-12-17 (9차) — 증강 플러그인 확장 검증 & 학습 기록 (Phase 2 완료)
+
+### 결론
+- **엔진 무수정(Zero-core-edit) 신규 증강 3종 추가 (총 22종)**: `engine.ts`를 1줄도 수정하지 않고 `types.ts` + `data.ts` + `augmentRegistry.ts` 등록만으로 신규 증강 3종 구현.
+  - `소멸(Vanish · 도적 희귀)`: 나이트 처치 시 보호막 획득 (`onCapture`)
+  - `영웅의 도약(Heroic Leap · 전사 영웅)`: 룩이 기물을 넘어 상하좌우 2칸 도약 (`getExtraMoves`)
+  - `신의 축복(Lay on Hands · 성기사 영웅)`: 매 4턴 시작 시 아군 킹·퀸 보호막 부여 (`onTurnStart`)
+- **학습 기록 작성**: 훅 레지스트리 리팩토링 배경·구조·검증 결과를 `dev-study-log/src/posts/2026-12-17-augment-plugin-hook-registry.md`에 기록하고 빌드 확인 완료.
+- **Phase 2 완료**: 중기 로드맵 5개 항목(직업 시너지, 5단계 히든 보스, 신화+ 난이도, 증강 플러그인 코어 전환, 확장 검증 및 학습 기록) 모두 완료.
+- **검증**: 신규 증강 단위 테스트 추가 후 `npm test`(19/19) 및 `npm run build` 통과.
+
+### 주요 변경 파일
+- `src/game/types.ts`, `src/game/data.ts`, `src/game/augmentRegistry.ts`, `src/game/engine.test.ts`
+- `docs/ROADMAP.md`, `docs/WORKLOG.md`
+- `/root/projects/dev-study-log/src/posts/2026-12-17-augment-plugin-hook-registry.md`
+
+### 다음 할 일
+- Phase 3 로드맵([docs/ROADMAP.md](./ROADMAP.md)) 진입: **증강 도감 & 전적 대시보드** → **일일 레이드 (Daily Seed)**.

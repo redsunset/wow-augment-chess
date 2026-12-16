@@ -445,6 +445,41 @@ export const AUGMENTS: AugmentInfo[] = [
     description: '전투 시작 시 폰을 제외한 모든 아군 기물이 천상의 보호막을 얻고, 아군 진영에 정예 나이트 1기가 추가 참전합니다.',
     iconKey: 'star',
   },
+
+  // Plugin-registry expansion augments
+  {
+    id: 'vanish',
+    name: '소멸',
+    englishName: 'Vanish',
+    wowClass: '도적',
+    synergyClass: 'rogue',
+    rarity: 'rare',
+    shortTag: '나이트 처치 시 보호막',
+    description: '아군 나이트가 적 기물을 처치할 때마다 그림자 속으로 몸을 숨겨 천상의 보호막을 획득합니다.',
+    iconKey: 'shield',
+  },
+  {
+    id: 'heroic_leap',
+    name: '영웅의 도약',
+    englishName: 'Heroic Leap',
+    wowClass: '전사',
+    synergyClass: 'warrior',
+    rarity: 'epic',
+    shortTag: '룩 장애물 넘어 2칸 도약',
+    description: '아군 룩이 다른 기물을 뛰어넘어 상하좌우 정확히 2칸 거리로 도약 이동 및 공격할 수 있습니다.',
+    iconKey: 'zap',
+  },
+  {
+    id: 'lay_on_hands',
+    name: '신의 축복',
+    englishName: 'Lay on Hands',
+    wowClass: '성기사',
+    synergyClass: 'paladin',
+    rarity: 'epic',
+    shortTag: '4턴마다 킹·퀸 보호막',
+    description: '매 4턴 시작 시 천상의 보호막이 없는 아군 킹과 퀸에게 천상의 보호막을 부여합니다.',
+    iconKey: 'shield-check',
+  },
 ];
 
 export const AUGMENT_MAP: Record<string, AugmentInfo> = Object.fromEntries(

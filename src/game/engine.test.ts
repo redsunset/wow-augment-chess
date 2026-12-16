@@ -351,4 +351,33 @@ describe('WoW Augment Chess Engine', () => {
     expect(afterTurn3.turnNumber).toBe(3);
     expect(pawnsAfter).toBe(pawnsBefore + 1);
   });
+
+  it('supports adding new augments purely via plugin registry (Vanish, Heroic Leap, Lay on Hands)', () => {
+    // Vanish: Knight capture grants Divine Shield
+    const vanishState = createStageState('horde', 0, ['vanish']);
+    const knight = vanishState.pieces.find((p) => p.side === 'player' && p.type === 'knight')!;
+    knight.row = 4;
+    knight.col = 3;
+    const enemy = vanishState.pieces.find((p) => p.side === 'boss' && p.type === 'pawn')!;
+    enemy.row = 2;
+    enemy.col = 4;
+    const afterVanish = applyMove(vanishState, knight.id, { row: 2, col: 4 });
+    expect(afterVanish.pieces.find((p) => p.id === knight.id)?.hasShield).toBe(true);
+
+    // Heroic Leap: Rook at (7,0) leaps over pawn at (6,0) to (5,0)
+    const leapState = createStageState('horde', 0, ['heroic_leap']);
+    const rook = leapState.pieces.find((p) => p.side === 'player' && p.type === 'rook' && p.col === 0)!;
+    expect(getLegalMoves(leapState, rook).some((m) => m.to.row === 5 && m.to.col === 0)).toBe(true);
+
+    // Lay on Hands: On Turn 4 start, shields both unshielded player King and Queen
+    const lohState = createStageState('horde', 0, ['lay_on_hands']);
+    lohState.turn = 'boss';
+    lohState.turnNumber = 3; // startPlayerTurn increments to 4
+    const afterTurn4 = detonateHazardsAndRunBossEffects(lohState, null);
+    const king = afterTurn4.pieces.find((p) => p.side === 'player' && p.type === 'king')!;
+    const queen = afterTurn4.pieces.find((p) => p.side === 'player' && p.type === 'queen')!;
+    expect(afterTurn4.turnNumber).toBe(4);
+    expect(king.hasShield).toBe(true);
+    expect(queen.hasShield).toBe(true);
+  });
 });

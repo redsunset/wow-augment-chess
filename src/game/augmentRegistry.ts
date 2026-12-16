@@ -389,6 +389,56 @@ export const AUGMENT_REGISTRY: Record<AugmentId, AugmentPlugin> = {
       }
     },
   },
+
+  vanish: {
+    id: 'vanish',
+    onCapture: (state, piece, _ctx, helpers) => {
+      if (piece.type !== 'knight' || piece.hasShield) return;
+      piece.hasShield = true;
+      helpers.addLog(
+        state,
+        '소멸 발동! 적을 처치한 아군 나이트가 천상의 보호막을 획득했습니다.',
+        'augment'
+      );
+      helpers.addPing(state, piece.row, piece.col, '소멸 보호막!', '#f4e04d');
+    },
+  },
+
+  heroic_leap: {
+    id: 'heroic_leap',
+    getExtraMoves: (_state, piece, pushMove, helpers) => {
+      if (piece.type !== 'rook') return;
+      for (const [dr, dc] of ORTHO_DIRS) {
+        const nr = piece.row + dr * 2;
+        const nc = piece.col + dc * 2;
+        if (helpers.inBounds(nr, nc)) {
+          pushMove(nr, nc);
+        }
+      }
+    },
+  },
+
+  lay_on_hands: {
+    id: 'lay_on_hands',
+    onTurnStart: (state, helpers) => {
+      if (state.turnNumber % 4 !== 0) return;
+      let blessed = 0;
+      for (const p of state.pieces) {
+        if (p.side === 'player' && (p.type === 'king' || p.type === 'queen') && !p.hasShield) {
+          p.hasShield = true;
+          blessed += 1;
+          helpers.addPing(state, p.row, p.col, '신의 축복!', '#f3d27a');
+        }
+      }
+      if (blessed > 0) {
+        helpers.addLog(
+          state,
+          `신의 축복 발동! 아군 핵심 기물 ${blessed}기에게 천상의 보호막을 부여했습니다.`,
+          'augment'
+        );
+      }
+    },
+  },
 };
 
 export function getOwnedAugmentPlugins(state: GameState): AugmentPlugin[] {

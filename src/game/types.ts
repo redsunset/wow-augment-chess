@@ -31,7 +31,10 @@ export type AugmentId =
   | 'sulfuras'
   | 'warglaives'
   | 'time_warp'
-  | 'titan_blessing';
+  | 'titan_blessing'
+  | 'vanish'
+  | 'heroic_leap'
+  | 'lay_on_hands';
 
 export interface Coord {
   row: number;

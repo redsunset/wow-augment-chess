@@ -54,3 +54,19 @@
 
 ### 다음 할 일
 - [docs/ROADMAP.md](./ROADMAP.md) 다음 미완료 항목(보스 이동 궤적 강조 → 직업 시너지 → 보스/난이도 확장) 순차 구현.
+
+---
+
+## 2026-12-16 (4차) — 보스 이동 궤적 강조 (Phase 1 완료)
+
+### 결론
+- **보스 이동 궤적 강조**: 보스 직전 이동(`lastMove.side === 'boss'`)의 출발 칸(`.sq-boss-move-from`)·도착 칸(`.sq-boss-move-to`)을 각 보스 테마 색상으로 구분 강조하고, 출발→도착을 잇는 반투명 SVG 화살표 궤적(`.boss-move-trail-svg`)과 착지 하이라이트 애니메이션을 추가해 응수 시인성 개선.
+- **Phase 1 완료**: 단기 UX 로드맵 3종(Web Audio 효과음, 모바일 액티브 스킬 고정 바, 보스 이동 궤적 강조) 모두 구현 완료.
+- **검증**: `npm test`(7/7) 및 `npm run build` 통과.
+
+### 주요 변경 파일
+- `src/components/ChessBoard.tsx`, `src/styles.css`
+- `docs/ROADMAP.md`, `docs/WORKLOG.md`
+
+### 다음 할 일
+- Phase 2 로드맵([docs/ROADMAP.md](./ROADMAP.md)) 진입: **직업 시너지 (세트 효과)** → **보스 & 난이도 확장** → **증강 플러그인 아키텍처 리팩토링**.

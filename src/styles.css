@@ -557,6 +557,7 @@ button {
 }
 
 .chess-board {
+  position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
   display: grid;
@@ -594,6 +595,32 @@ button {
 
 .sq-last-move {
   box-shadow: inset 0 0 0 999px rgba(243, 210, 122, 0.14);
+}
+
+.sq-boss-move-from {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--boss-trail-color, #ff6a1a) 55%, transparent),
+    inset 0 0 0 999px color-mix(in srgb, var(--boss-trail-color, #ff6a1a) 14%, transparent);
+}
+
+.sq-boss-move-to {
+  box-shadow: inset 0 0 0 3px var(--boss-trail-color, #ff6a1a),
+    inset 0 0 20px color-mix(in srgb, var(--boss-trail-color, #ff6a1a) 40%, transparent);
+  animation: bossMoveLanding 0.85s ease-out;
+}
+
+.boss-move-trail-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 0 6px var(--boss-trail-glow, rgba(255, 106, 26, 0.55)));
+  animation: bossTrailFadeIn 0.35s ease-out;
+}
+
+.boss-move-trail-line {
+  opacity: 0.78;
 }
 
 .sq-selected {
@@ -1301,6 +1328,24 @@ button {
   100% {
     opacity: 0;
     transform: translate(-50%, -14px);
+  }
+}
+
+@keyframes bossMoveLanding {
+  0% {
+    filter: brightness(1.45);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
+@keyframes bossTrailFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
   }
 }
 

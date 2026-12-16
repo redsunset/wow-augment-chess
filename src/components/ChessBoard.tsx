@@ -53,14 +53,43 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   const rows = Array.from({ length: BOARD_SIZE }, (_, r) => r);
   const cols = Array.from({ length: BOARD_SIZE }, (_, c) => c);
 
+  const bossLastMove = state.lastMove?.side === 'boss' ? state.lastMove : null;
+  const bossTrail = (() => {
+    if (!bossLastMove) return null;
+    const x1 = bossLastMove.from.col * 100 + 50;
+    const y1 = bossLastMove.from.row * 100 + 50;
+    const x2 = bossLastMove.to.col * 100 + 50;
+    const y2 = bossLastMove.to.row * 100 + 50;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1) return null;
+    const ux = dx / dist;
+    const uy = dy / dist;
+    const startPad = Math.min(16, dist * 0.2);
+    const endPad = Math.min(26, dist * 0.3);
+    return {
+      x1: x1 + ux * startPad,
+      y1: y1 + uy * startPad,
+      x2: x2 - ux * endPad,
+      y2: y2 - uy * endPad,
+      originX: x1,
+      originY: y1,
+    };
+  })();
+
   return (
     <div className="board-container">
       <div
         className="chess-board"
-        style={{
-          boxShadow: `0 0 42px ${boss.themeGlow}, 0 18px 40px rgba(0, 0, 0, 0.75)`,
-          borderColor: `${boss.themeColor}66`,
-        }}
+        style={
+          {
+            boxShadow: `0 0 42px ${boss.themeGlow}, 0 18px 40px rgba(0, 0, 0, 0.75)`,
+            borderColor: `${boss.themeColor}66`,
+            '--boss-trail-color': boss.themeColor,
+            '--boss-trail-glow': boss.themeGlow,
+          } as React.CSSProperties
+        }
       >
         {rows.map((row) =>
           cols.map((col) => {
@@ -69,10 +98,20 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
             const moveOpt = moveMap.get(`${row},${col}`);
             const hazard = hazardMap.get(`${row},${col}`);
             const isSelected = Boolean(piece && piece.id === selectedPieceId);
-            const isLastMove =
-              state.lastMove &&
+            const isPlayerLastMove =
+              state.lastMove?.side === 'player' &&
               ((state.lastMove.from.row === row && state.lastMove.from.col === col) ||
                 (state.lastMove.to.row === row && state.lastMove.to.col === col));
+            const isBossMoveFrom = Boolean(
+              bossLastMove &&
+                bossLastMove.from.row === row &&
+                bossLastMove.from.col === col
+            );
+            const isBossMoveTo = Boolean(
+              bossLastMove &&
+                bossLastMove.to.row === row &&
+                bossLastMove.to.col === col
+            );
             const isLockedPiece = Boolean(
               state.activePieceLockId && piece && piece.id === state.activePieceLockId
             );
@@ -90,7 +129,9 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
                   'board-square',
                   isLight ? 'sq-light' : 'sq-dark',
                   isSelected ? 'sq-selected' : '',
-                  isLastMove ? 'sq-last-move' : '',
+                  isPlayerLastMove ? 'sq-last-move' : '',
+                  isBossMoveFrom ? 'sq-boss-move-from' : '',
+                  isBossMoveTo ? 'sq-boss-move-to' : '',
                   moveOpt?.isCapture ? 'sq-capture' : '',
                   hazard ? 'sq-hazard' : '',
                   isKingDanger ? 'sq-king-danger' : '',
@@ -139,6 +180,50 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
               </button>
             );
           })
+        )}
+        {bossTrail && (
+          <svg
+            key={`${state.turnNumber}-${bossLastMove?.from.row}-${bossLastMove?.from.col}-${bossLastMove?.to.row}-${bossLastMove?.to.col}`}
+            className="boss-move-trail-svg"
+            viewBox="0 0 800 800"
+            aria-hidden="true"
+          >
+            <defs>
+              <marker
+                id="boss-trail-arrow"
+                viewBox="0 0 12 12"
+                refX="9"
+                refY="6"
+                markerWidth="5.5"
+                markerHeight="5.5"
+                orient="auto"
+              >
+                <path d="M1 1.5 L11 6 L1 10.5 L3.2 6 Z" fill={boss.themeColor} />
+              </marker>
+            </defs>
+            <circle
+              cx={bossTrail.originX}
+              cy={bossTrail.originY}
+              r="14"
+              fill="none"
+              stroke={boss.themeColor}
+              strokeWidth="4"
+              strokeDasharray="6 4"
+              opacity="0.75"
+            />
+            <line
+              x1={bossTrail.x1}
+              y1={bossTrail.y1}
+              x2={bossTrail.x2}
+              y2={bossTrail.y2}
+              stroke={boss.themeColor}
+              strokeWidth="9"
+              strokeLinecap="round"
+              strokeDasharray="16 10"
+              markerEnd="url(#boss-trail-arrow)"
+              className="boss-move-trail-line"
+            />
+          </svg>
         )}
       </div>
 

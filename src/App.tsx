@@ -10,6 +10,8 @@ import {
   Sparkles,
   Swords,
   Trophy,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { AugmentIcon } from './components/AugmentIcon';
 import { AugmentModal } from './components/AugmentModal';
@@ -31,6 +33,7 @@ import {
   rollAugmentChoices,
 } from './game/engine';
 import { clearSavedRun, loadRun, saveRun } from './game/storage';
+import { getMuted, playSound, playSoundsForTransition, setMuted } from './game/sound';
 import { AugmentId, Coord, FactionId, GameState, Piece } from './game/types';
 
 type ScreenPhase = 'faction_select' | 'augment_draft' | 'battle';
@@ -51,6 +54,16 @@ export const App: React.FC = () => {
   const [hoveredPiece, setHoveredPiece] = useState<Piece | null>(null);
   const [showBossIntro, setShowBossIntro] = useState<boolean>(false);
   const [bossIntroOpenedMidBattle, setBossIntroOpenedMidBattle] = useState<boolean>(false);
+  const [muted, setMutedState] = useState<boolean>(() => getMuted());
+
+  const handleToggleMute = () => {
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    setMutedState(nextMuted);
+    if (!nextMuted) {
+      playSound('move');
+    }
+  };
 
   // Auto-save active run to localStorage (cleared on landing / run completion)
   useEffect(() => {
@@ -97,6 +110,7 @@ export const App: React.FC = () => {
   };
 
   const handleChooseAugment = (augId: AugmentId) => {
+    playSound('skill');
     const nextAugments = [...ownedAugments, augId];
     setOwnedAugments(nextAugments);
     const initial = createStageState(faction, stageIndex, nextAugments);
@@ -142,7 +156,9 @@ export const App: React.FC = () => {
       setGameState((prev) => {
         if (!prev || prev.status !== 'playing' || prev.turn !== 'boss') return prev;
         const bossMove = chooseBossMove(prev);
-        return detonateHazardsAndRunBossEffects(prev, bossMove);
+        const next = detonateHazardsAndRunBossEffects(prev, bossMove);
+        playSoundsForTransition(prev, next);
+        return next;
       });
     }, 1050);
 
@@ -176,6 +192,7 @@ export const App: React.FC = () => {
       );
       if (targetMove) {
         const next = applyMove(gameState, selectedPiece.id, coord);
+        playSoundsForTransition(gameState, next);
         setGameState(next);
         setSelectedPieceId(next.activePieceLockId ?? null);
         return;
@@ -224,6 +241,15 @@ export const App: React.FC = () => {
         </div>
 
         <div className="top-actions">
+          <button
+            type="button"
+            className="ghost-btn"
+            onClick={handleToggleMute}
+            aria-label={muted ? '효과음 켜기' : '효과음 끄기'}
+            title={muted ? '효과음 켜기' : '효과음 끄기'}
+          >
+            {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+          </button>
           {phase === 'battle' && gameState && (
             <button
               type="button"
@@ -417,7 +443,10 @@ export const App: React.FC = () => {
                       gameState.turn !== 'player' ||
                       gameState.status !== 'playing'
                     }
-                    onClick={() => setGameState((prev) => (prev ? activateBloodlust(prev) : prev))}
+                    onClick={() => {
+                      playSound('skill');
+                      setGameState((prev) => (prev ? activateBloodlust(prev) : prev));
+                    }}
                   >
                     <Flame size={16} />
                     <span>
@@ -435,7 +464,10 @@ export const App: React.FC = () => {
                       gameState.turn !== 'player' ||
                       gameState.status !== 'playing'
                     }
-                    onClick={() => setGameState((prev) => (prev ? activateTimeWarp(prev) : prev))}
+                    onClick={() => {
+                      playSound('skill');
+                      setGameState((prev) => (prev ? activateTimeWarp(prev) : prev));
+                    }}
                   >
                     <Clock size={16} />
                     <span>

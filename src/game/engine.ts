@@ -1,4 +1,8 @@
 import {
+  AugmentHookHelpers,
+  getOwnedAugmentPlugins,
+} from './augmentRegistry';
+import {
   AUGMENT_MAP,
   AUGMENTS,
   BOSSES,
@@ -128,6 +132,32 @@ function findNearestEmptySquare(pieces: Piece[], targetRow: number, targetCol: n
   return best;
 }
 
+function grantBonusMove(
+  state: GameState,
+  piece: Piece,
+  logText: string,
+  pingColor = '#36d96a'
+): void {
+  piece.bonusMoveUsed = true;
+  state.playerMovesRemaining += 1;
+  // Only lock to this piece if no free Bloodlust/Relic move remains
+  if (state.playerMovesRemaining === 2) {
+    state.activePieceLockId = piece.id;
+  }
+  addLog(state, logText, 'augment');
+  addPing(state, piece.row, piece.col, '추가 행동!', pingColor);
+}
+
+const hookHelpers: AugmentHookHelpers = {
+  inBounds,
+  getPieceAt,
+  findNearestEmptySquare,
+  addLog,
+  addPing,
+  strikeNonKingTarget,
+  grantBonusMove,
+};
+
 export function createStageState(
   faction: FactionId,
   stageIndex: number,
@@ -227,47 +257,9 @@ export function createStageState(
     }
   }
 
-  // Apply start-of-combat augments
-  if (hasAugment(state, 'iron_will')) {
-    for (const p of state.pieces) {
-      if (p.side === 'player' && p.type === 'pawn' && p.col >= 2 && p.col <= 5) {
-        p.hasShield = true;
-      }
-    }
-  }
-
-  if (hasAugment(state, 'divine_shield')) {
-    for (const p of state.pieces) {
-      if (p.side === 'player' && (p.type === 'rook' || p.type === 'bishop')) {
-        p.hasShield = true;
-      }
-    }
-  }
-
-  if (hasAugment(state, 'power_word_shield') || hasAugment(state, 'warglaives')) {
-    const king = state.pieces.find((p) => p.side === 'player' && p.type === 'king');
-    if (king) king.hasShield = true;
-  }
-
-  if (hasAugment(state, 'titan_blessing')) {
-    for (const p of state.pieces) {
-      if (p.side === 'player' && p.type !== 'pawn') {
-        p.hasShield = true;
-      }
-    }
-    const spawn = findNearestEmptySquare(state.pieces, 5, 4, [5, 4]);
-    if (spawn) {
-      state.pieces.push({
-        id: `p_${state.nextPieceUid++}`,
-        type: 'knight',
-        side: 'player',
-        row: spawn.row,
-        col: spawn.col,
-        hasShield: true,
-        frozenTurns: 0,
-        hasMoved: false,
-      });
-    }
+  // Apply start-of-combat augment hooks
+  for (const plugin of getOwnedAugmentPlugins(state)) {
+    plugin.onBattleStart?.(state, hookHelpers);
   }
 
   // Apply Mythic+ Tyrannical affix: boss king + up to 2 unshielded major boss pieces gain shield
@@ -389,18 +381,10 @@ export function getLegalMoves(state: GameState, piece: Piece, ignoreTurnLock = f
         const front = getPieceAt(state.pieces, r1, piece.col);
         if (!front) {
           pushMove(r1, piece.col);
-          const canDouble =
-            !piece.hasMoved || (piece.side === 'player' && hasAugment(state, 'charge'));
           const r2 = piece.row + dir * 2;
-          if (canDouble && inBounds(r2, piece.col) && !getPieceAt(state.pieces, r2, piece.col)) {
+          if (!piece.hasMoved && inBounds(r2, piece.col) && !getPieceAt(state.pieces, r2, piece.col)) {
             pushMove(r2, piece.col);
           }
-        } else if (
-          front.side !== piece.side &&
-          piece.side === 'player' &&
-          hasAugment(state, 'marked_for_death')
-        ) {
-          pushMove(r1, piece.col);
         }
       }
 
@@ -435,11 +419,6 @@ export function getLegalMoves(state: GameState, piece: Piece, ignoreTurnLock = f
 
     case 'bishop': {
       addSliding(diag);
-      if (piece.side === 'player' && hasAugment(state, 'arcane_intellect')) {
-        for (const [dr, dc] of ortho) {
-          pushMove(piece.row + dr, piece.col + dc);
-        }
-      }
       break;
     }
 
@@ -450,25 +429,21 @@ export function getLegalMoves(state: GameState, piece: Piece, ignoreTurnLock = f
 
     case 'queen': {
       addSliding(allDirs);
-      if (piece.side === 'player' && hasAugment(state, 'blink')) {
-        for (const [dr, dc] of allDirs) {
-          for (let step = 1; step <= 4; step++) {
-            const nr = piece.row + dr * step;
-            const nc = piece.col + dc * step;
-            if (!inBounds(nr, nc)) break;
-            pushMove(nr, nc);
-          }
-        }
-      }
       break;
     }
 
     case 'king': {
       const canDashTwo =
-        (piece.side === 'player' && hasAugment(state, 'warglaives')) ||
-        (piece.side === 'boss' && (state.bossId === 'illidan' || state.bossId === 'yogg_saron'));
+        piece.side === 'boss' && (state.bossId === 'illidan' || state.bossId === 'yogg_saron');
       addSliding(allDirs, canDashTwo ? 2 : 1);
       break;
+    }
+  }
+
+  // Player augment extra-move hooks
+  if (piece.side === 'player') {
+    for (const plugin of getOwnedAugmentPlugins(state)) {
+      plugin.getExtraMoves?.(state, piece, pushMove, hookHelpers);
     }
   }
 
@@ -521,63 +496,13 @@ function handlePieceDestroyed(state: GameState, victim: Piece, killerSide: Side)
     return;
   }
 
-  // Soulstone: revive Player Queen once per battle
-  if (
-    victim.side === 'player' &&
-    victim.type === 'queen' &&
-    hasAugment(state, 'soulstone') &&
-    !state.soulstoneUsed
-  ) {
-    const king = state.pieces.find((p) => p.side === 'player' && p.type === 'king');
-    const spawn = findNearestEmptySquare(
-      state.pieces,
-      king ? king.row : 7,
-      king ? king.col : 4,
-      [7, 6, 5]
-    );
-    if (spawn) {
-      state.soulstoneUsed = true;
-      state.pieces.push({
-        id: `p_${state.nextPieceUid++}`,
-        type: 'queen',
-        side: 'player',
-        row: spawn.row,
-        col: spawn.col,
-        hasShield: false,
-        frozenTurns: 0,
-        hasMoved: true,
-      });
-      addLog(state, '영혼석 발동! 아군 퀸이 즉시 부활했습니다!', 'augment');
-      addPing(state, spawn.row, spawn.col, '영혼석 부활!', '#c26dff');
-    }
-  }
-
-  // Echo of Frostmourne: every 2 enemy kills summons a friendly pawn
   if (killerSide === 'player' && victim.side === 'boss') {
     state.killsCount += 1;
-    if (hasAugment(state, 'echo_frostmourne') && state.killsCount % 2 === 0) {
-      const king = state.pieces.find((p) => p.side === 'player' && p.type === 'king');
-      const spawn = findNearestEmptySquare(
-        state.pieces,
-        king ? king.row : 6,
-        king ? king.col : 4,
-        [6, 7, 5, 4]
-      );
-      if (spawn) {
-        state.pieces.push({
-          id: `p_${state.nextPieceUid++}`,
-          type: 'pawn',
-          side: 'player',
-          row: spawn.row,
-          col: spawn.col,
-          hasShield: false,
-          frozenTurns: 0,
-          hasMoved: false,
-        });
-        addLog(state, '서리한의 메아리: 쓰러진 적의 영혼으로 아군 폰을 소환했습니다!', 'augment');
-        addPing(state, spawn.row, spawn.col, '언데드 소환', '#3ec5ff');
-      }
-    }
+  }
+
+  // Augment piece-destroyed hooks (e.g. Soulstone, Echo of Frostmourne)
+  for (const plugin of getOwnedAugmentPlugins(state)) {
+    plugin.onPieceDestroyed?.(state, victim, killerSide, hookHelpers);
   }
 }
 
@@ -638,8 +563,15 @@ export function applyMove(state: GameState, pieceId: string, to: Coord): GameSta
 
   // Pawn promotion
   if (actuallyMoved && piece.type === 'pawn') {
-    const promoRow =
-      piece.side === 'player' ? (hasAugment(next, 'ascension') ? 2 : 0) : BOARD_SIZE - 1;
+    let promoRow = piece.side === 'player' ? 0 : BOARD_SIZE - 1;
+    if (piece.side === 'player') {
+      for (const plugin of getOwnedAugmentPlugins(next)) {
+        const override = plugin.getPromotionRow?.(next, piece);
+        if (override !== undefined) {
+          promoRow = Math.max(promoRow, override);
+        }
+      }
+    }
     const shouldPromote =
       piece.side === 'player' ? piece.row <= promoRow : piece.row >= promoRow;
     if (shouldPromote) {
@@ -655,55 +587,15 @@ export function applyMove(state: GameState, pieceId: string, to: Coord): GameSta
     }
   }
 
-  // Player post-move augment triggers
+  // Player post-move & post-capture augment hooks + class synergies
   if (piece.side === 'player' && actuallyMoved) {
-    // Frost Nova: Bishop freezes adjacent 8-way non-king enemies
-    if (piece.type === 'bishop' && hasAugment(next, 'frost_nova')) {
-      let frozenCount = 0;
-      for (const enemy of next.pieces) {
-        if (
-          enemy.side === 'boss' &&
-          enemy.type !== 'king' &&
-          Math.abs(enemy.row - piece.row) <= 1 &&
-          Math.abs(enemy.col - piece.col) <= 1
-        ) {
-          enemy.frozenTurns = Math.max(enemy.frozenTurns, 1);
-          frozenCount += 1;
-          addPing(next, enemy.row, enemy.col, '빙결!', '#3ec5ff');
-        }
-      }
-      if (frozenCount > 0) {
-        addLog(next, `얼음 회오리! 인접한 적 ${frozenCount}기를 1턴간 빙결시켰습니다.`, 'augment');
-      }
+    const moveCtx = { from, to, capturedDefender };
+    for (const plugin of getOwnedAugmentPlugins(next)) {
+      plugin.onMove?.(next, piece, moveCtx, hookHelpers);
     }
-
-    // Cleave: Rook capture hits 1 adjacent orthogonal non-king enemy
-    if (piece.type === 'rook' && capturedDefender && hasAugment(next, 'cleave')) {
-      const adj = next.pieces.find(
-        (e) =>
-          e.side === 'boss' &&
-          e.type !== 'king' &&
-          Math.abs(e.row - piece.row) + Math.abs(e.col - piece.col) === 1
-      );
-      if (adj) {
-        strikeNonKingTarget(next, adj, '회전베기', '#ff9624');
-      }
-    }
-
-    // Sulfuras: Rook arrival burns all adjacent orthogonal non-king enemies
-    if (piece.type === 'rook' && hasAugment(next, 'sulfuras')) {
-      const targets = next.pieces.filter(
-        (e) =>
-          e.side === 'boss' &&
-          e.type !== 'king' &&
-          Math.abs(e.row - piece.row) + Math.abs(e.col - piece.col) === 1
-      );
-      for (const t of targets) {
-        // Re-check existence in case state changed
-        const live = next.pieces.find((p) => p.id === t.id);
-        if (live) {
-          strikeNonKingTarget(next, live, '설퍼라스의 불길', '#ff5722');
-        }
+    if (capturedDefender) {
+      for (const plugin of getOwnedAugmentPlugins(next)) {
+        plugin.onCapture?.(next, piece, moveCtx, hookHelpers);
       }
     }
 
@@ -751,37 +643,19 @@ export function applyMove(state: GameState, pieceId: string, to: Coord): GameSta
       addPing(next, piece.row, piece.col, '전투의 외침!', '#e08a4b');
     }
 
-    // Bonus move augments & Rogue 2-set synergy
-    const grantsShadowstep =
-      piece.type === 'knight' &&
-      capturedDefender &&
-      hasAugment(next, 'shadowstep') &&
-      !piece.bonusMoveUsed;
-    const grantsWindfury =
-      piece.type === 'queen' &&
-      capturedDefender &&
-      hasAugment(next, 'windfury') &&
-      !piece.bonusMoveUsed;
-    const grantsRogueSynergy =
+    // Rogue 2-set synergy: Pawn capture grants 1 bonus move
+    if (
       piece.type === 'pawn' &&
       capturedDefender &&
       hasSynergy(next, 'rogue') &&
-      !piece.bonusMoveUsed;
-
-    if (grantsShadowstep || grantsWindfury || grantsRogueSynergy) {
-      piece.bonusMoveUsed = true;
-      next.playerMovesRemaining += 1;
-      // Only lock to this piece if no free Bloodlust/Relic move remains
-      if (next.playerMovesRemaining === 2) {
-        next.activePieceLockId = piece.id;
-      }
-      const bonusMsg = grantsShadowstep
-        ? '그림자 밟기 발동! 나이트가 1회 추가 이동할 수 있습니다!'
-        : grantsWindfury
-          ? '바람의 격노 발동! 퀸이 1회 추가 이동할 수 있습니다!'
-          : '도적 시너지 [그림자 연격]! 폰이 1회 추가 이동할 수 있습니다!';
-      addLog(next, bonusMsg, 'augment');
-      addPing(next, piece.row, piece.col, '추가 행동!', grantsRogueSynergy ? '#f4e04d' : '#36d96a');
+      !piece.bonusMoveUsed
+    ) {
+      grantBonusMove(
+        next,
+        piece,
+        '도적 시너지 [그림자 연격]! 폰이 1회 추가 이동할 수 있습니다!',
+        '#f4e04d'
+      );
     }
   }
 
@@ -844,23 +718,9 @@ function startPlayerTurn(state: GameState): void {
     }
   }
 
-  // Call to Arms: every 3 turns summon a friendly pawn
-  if (hasAugment(state, 'call_to_arms') && state.turnNumber % 3 === 0) {
-    const spawn = findNearestEmptySquare(state.pieces, 6, 3, [6, 7, 5]);
-    if (spawn) {
-      state.pieces.push({
-        id: `p_${state.nextPieceUid++}`,
-        type: 'pawn',
-        side: 'player',
-        row: spawn.row,
-        col: spawn.col,
-        hasShield: false,
-        frozenTurns: 0,
-        hasMoved: false,
-      });
-      addLog(state, '신병 소집: 아군 진영에 지원 보병(폰) 1기가 합류했습니다!', 'augment');
-      addPing(state, spawn.row, spawn.col, '지원군 합류', '#f3d27a');
-    }
+  // Augment turn-start hooks (e.g. Call to Arms)
+  for (const plugin of getOwnedAugmentPlugins(state)) {
+    plugin.onTurnStart?.(state, hookHelpers);
   }
 }
 

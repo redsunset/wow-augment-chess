@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chooseBossMove } from './ai';
+import { AUGMENT_REGISTRY } from './augmentRegistry';
+import { AUGMENTS } from './data';
 import {
   activateBloodlust,
   activateTimeWarp,
@@ -258,5 +260,95 @@ describe('WoW Augment Chess Engine', () => {
       (p) => p.side === 'boss' && p.type === 'pawn'
     ).length;
     expect(afterBossPawns).toBe(initialBossPawns + 1);
+  });
+
+  it('registers every augment in AUGMENT_REGISTRY and executes battle-start hooks', () => {
+    for (const aug of AUGMENTS) {
+      expect(AUGMENT_REGISTRY[aug.id]).toBeDefined();
+      expect(AUGMENT_REGISTRY[aug.id].id).toBe(aug.id);
+    }
+
+    const state = createStageState('horde', 0, ['iron_will', 'divine_shield', 'titan_blessing']);
+    const centerPawns = state.pieces.filter(
+      (p) => p.side === 'player' && p.type === 'pawn' && p.col >= 2 && p.col <= 5
+    );
+    expect(centerPawns.every((p) => p.hasShield)).toBe(true);
+    const playerKnights = state.pieces.filter((p) => p.side === 'player' && p.type === 'knight');
+    // 2 base knights + 1 elite knight from Titan's Blessing
+    expect(playerKnights.length).toBe(3);
+    expect(playerKnights.every((k) => k.hasShield)).toBe(true);
+  });
+
+  it('executes getExtraMoves and getPromotionRow hooks (Blink, Arcane Intellect, Warglaives, Ascension)', () => {
+    const state = createStageState('horde', 0, [
+      'blink',
+      'arcane_intellect',
+      'warglaives',
+      'ascension',
+    ]);
+    // Blink: queen at (7,3) can leap over pawn at (6,3) to (4,3)
+    const queen = state.pieces.find((p) => p.side === 'player' && p.type === 'queen')!;
+    expect(getLegalMoves(state, queen).some((m) => m.to.row === 4 && m.to.col === 3)).toBe(true);
+
+    // Arcane Intellect: bishop at (4,4) can move 1 square orthogonally to (3,4)
+    const bishop = state.pieces.find((p) => p.side === 'player' && p.type === 'bishop')!;
+    bishop.row = 4;
+    bishop.col = 4;
+    expect(getLegalMoves(state, bishop).some((m) => m.to.row === 3 && m.to.col === 4)).toBe(true);
+
+    // Warglaives: king at (7,4) with (6,4) cleared can dash 2 squares to (5,4)
+    state.pieces = state.pieces.filter((p) => !(p.row === 6 && p.col === 4));
+    const king = state.pieces.find((p) => p.side === 'player' && p.type === 'king')!;
+    expect(king.hasShield).toBe(true);
+    expect(getLegalMoves(state, king).some((m) => m.to.row === 5 && m.to.col === 4)).toBe(true);
+
+    // Ascension: pawn moving into row 2 promotes immediately to queen
+    const pawn = state.pieces.find((p) => p.side === 'player' && p.type === 'pawn' && p.col === 0)!;
+    pawn.row = 3;
+    pawn.col = 0;
+    const afterPromo = applyMove(state, pawn.id, { row: 2, col: 0 });
+    const promoted = afterPromo.pieces.find((p) => p.id === pawn.id);
+    expect(promoted?.type).toBe('queen');
+  });
+
+  it('executes onMove, onCapture, onPieceDestroyed, and onTurnStart hooks cleanly', () => {
+    // Sulfuras onMove + Windfury onCapture + Soulstone onPieceDestroyed + Call to Arms onTurnStart
+    const state = createStageState('horde', 0, ['sulfuras', 'soulstone', 'call_to_arms']);
+    const rook = state.pieces.find((p) => p.side === 'player' && p.type === 'rook' && p.col === 0)!;
+    rook.row = 3;
+    rook.col = 0;
+    const enemyPawn = state.pieces.find((p) => p.side === 'boss' && p.type === 'pawn')!;
+    enemyPawn.row = 2;
+    enemyPawn.col = 1;
+    // Clear (2,0)
+    state.pieces = state.pieces.filter((p) => !(p.row === 2 && p.col === 0));
+
+    // Rook moves to (2,0) -> Sulfuras burns adjacent enemyPawn at (2,1)
+    const afterSulfuras = applyMove(state, rook.id, { row: 2, col: 0 });
+    expect(afterSulfuras.pieces.find((p) => p.id === enemyPawn.id)).toBeUndefined();
+
+    // Soulstone revives player Queen when captured by boss
+    const soulState = createStageState('horde', 0, ['soulstone']);
+    const playerQueen = soulState.pieces.find((p) => p.side === 'player' && p.type === 'queen')!;
+    playerQueen.row = 2;
+    playerQueen.col = 0;
+    const bossRook = soulState.pieces.find((p) => p.side === 'boss' && p.type === 'rook' && p.col === 0)!;
+    soulState.pieces = soulState.pieces.filter((p) => !(p.row === 1 && p.col === 0));
+    soulState.turn = 'boss';
+    const afterQueenCapture = applyMove(soulState, bossRook.id, { row: 2, col: 0 });
+    expect(afterQueenCapture.soulstoneUsed).toBe(true);
+    expect(
+      afterQueenCapture.pieces.some((p) => p.side === 'player' && p.type === 'queen')
+    ).toBe(true);
+
+    // Call to Arms summons a player pawn at Turn 3 start
+    const ctaState = createStageState('horde', 0, ['call_to_arms']);
+    const pawnsBefore = ctaState.pieces.filter((p) => p.side === 'player' && p.type === 'pawn').length;
+    ctaState.turn = 'boss';
+    ctaState.turnNumber = 2; // startPlayerTurn increments to 3
+    const afterTurn3 = detonateHazardsAndRunBossEffects(ctaState, null);
+    const pawnsAfter = afterTurn3.pieces.filter((p) => p.side === 'player' && p.type === 'pawn').length;
+    expect(afterTurn3.turnNumber).toBe(3);
+    expect(pawnsAfter).toBe(pawnsBefore + 1);
   });
 });

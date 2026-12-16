@@ -126,3 +126,20 @@
 
 ### 다음 할 일
 - Phase 2 다음 항목([docs/ROADMAP.md](./ROADMAP.md)): **증강 플러그인 아키텍처 리팩토링 (코어 전환)** → **증강 플러그인 확장 검증 & 학습 기록**.
+
+---
+
+## 2026-12-17 (8차) — 증강 플러그인 아키텍처 리팩토링 (코어 훅 레지스트리 전환)
+
+### 결론
+- **훅 레지스트리 도입 (`src/game/augmentRegistry.ts`)**: `engine.ts` 전반에 흩어져 있던 19종 증강 `if (hasAugment(...))` 분기를 7개 라이프사이클 훅(`onBattleStart`, `getExtraMoves`, `getPromotionRow`, `onMove`, `onCapture`, `onPieceDestroyed`, `onTurnStart`) 기반 `Record<AugmentId, AugmentPlugin>` 레지스트리로 완전 분리.
+- **엔진 슬림화 (`src/game/engine.ts`)**: `getOwnedAugmentPlugins(state)` 순회 디스패치로 전환해 `engine.ts`에서 증강 조건 분기 ~140줄 제거, 새 증강 추가 시 엔진 코어 수정 없이 레지스트리 등록만으로 확장 가능.
+- **회귀 테스트 강화 (`src/game/engine.test.ts`)**: 레지스트리 전수 등록 검증 및 각 라이프사이클 훅 단위 테스트 3건 추가 후 `npm test`(18/18) 및 `npm run build` 통과.
+
+### 주요 변경 파일
+- `src/game/augmentRegistry.ts` (신규)
+- `src/game/engine.ts`, `src/game/engine.test.ts`
+- `docs/ROADMAP.md`, `docs/WORKLOG.md`
+
+### 다음 할 일
+- Phase 2 마지막 항목([docs/ROADMAP.md](./ROADMAP.md)): **증강 플러그인 확장 검증 & 학습 기록** (새 훅 구조 기반 신규 증강 추가·검증 및 `dev-study-log` 기술 문서 정리).

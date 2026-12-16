@@ -1,0 +1,547 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Clock,
+  Crown,
+  Flame,
+  RotateCcw,
+  ScrollText,
+  Shield,
+  Sparkles,
+  Swords,
+  Trophy,
+} from 'lucide-react';
+import { AugmentIcon } from './components/AugmentIcon';
+import { AugmentModal } from './components/AugmentModal';
+import { ChessBoard } from './components/ChessBoard';
+import { FactionSelect } from './components/FactionSelect';
+import { chooseBossMove } from './game/ai';
+import { AUGMENT_MAP, BOSSES, FACTIONS, RARITY_META } from './game/data';
+import {
+  activateBloodlust,
+  activateTimeWarp,
+  applyMove,
+  createStageState,
+  detonateHazardsAndRunBossEffects,
+  getLegalMoves,
+  getPieceAt,
+  getThreatenedKings,
+  hasAugment,
+  rollAugmentChoices,
+} from './game/engine';
+import { AugmentId, Coord, FactionId, GameState, Piece } from './game/types';
+
+type ScreenPhase = 'faction_select' | 'augment_draft' | 'battle';
+
+export const App: React.FC = () => {
+  const [phase, setPhase] = useState<ScreenPhase>('faction_select');
+  const [faction, setFaction] = useState<FactionId>('alliance');
+  const [stageIndex, setStageIndex] = useState<number>(0);
+  const [ownedAugments, setOwnedAugments] = useState<AugmentId[]>([]);
+  const [draftChoices, setDraftChoices] = useState<AugmentId[]>([]);
+  const [rerollsLeft, setRerollsLeft] = useState<number>(1);
+  const [gameState, setGameState] = useState<GameState | null>(null);
+  const [selectedPieceId, setSelectedPieceId] = useState<string | null>(null);
+  const [hoveredPiece, setHoveredPiece] = useState<Piece | null>(null);
+
+  // Start a new run with chosen faction -> first augment draft
+  const handleSelectFaction = (chosen: FactionId) => {
+    setFaction(chosen);
+    setStageIndex(0);
+    setOwnedAugments([]);
+    setDraftChoices(rollAugmentChoices([], 0));
+    setRerollsLeft(1);
+    setGameState(null);
+    setSelectedPieceId(null);
+    setPhase('augment_draft');
+  };
+
+  const handleRerollAugments = () => {
+    if (rerollsLeft <= 0) return;
+    setDraftChoices(rollAugmentChoices(ownedAugments, stageIndex));
+    setRerollsLeft((r) => r - 1);
+  };
+
+  const handleChooseAugment = (augId: AugmentId) => {
+    const nextAugments = [...ownedAugments, augId];
+    setOwnedAugments(nextAugments);
+    const initial = createStageState(faction, stageIndex, nextAugments);
+    setGameState(initial);
+    setSelectedPieceId(null);
+    setPhase('battle');
+  };
+
+  const handleNextStage = () => {
+    const nextStage = stageIndex + 1;
+    setStageIndex(nextStage);
+    setDraftChoices(rollAugmentChoices(ownedAugments, nextStage));
+    setRerollsLeft(1);
+    setSelectedPieceId(null);
+    setPhase('augment_draft');
+  };
+
+  const handleRestartSameFaction = () => {
+    handleSelectFaction(faction);
+  };
+
+  const handleBackToLanding = () => {
+    setPhase('faction_select');
+    setGameState(null);
+    setSelectedPieceId(null);
+  };
+
+  // Auto-select locked piece during bonus move (Shadowstep / Windfury)
+  useEffect(() => {
+    if (gameState?.turn === 'player' && gameState.activePieceLockId) {
+      setSelectedPieceId(gameState.activePieceLockId);
+    }
+  }, [gameState?.activePieceLockId, gameState?.turn]);
+
+  // Trigger Boss AI automatically on boss turn
+  useEffect(() => {
+    if (phase !== 'battle' || !gameState) return;
+    if (gameState.status !== 'playing' || gameState.turn !== 'boss') return;
+
+    const timer = window.setTimeout(() => {
+      setGameState((prev) => {
+        if (!prev || prev.status !== 'playing' || prev.turn !== 'boss') return prev;
+        const bossMove = chooseBossMove(prev);
+        return detonateHazardsAndRunBossEffects(prev, bossMove);
+      });
+    }, 450);
+
+    return () => window.clearTimeout(timer);
+  }, [phase, gameState]);
+
+  const selectedPiece = useMemo(() => {
+    if (!gameState || !selectedPieceId) return null;
+    return gameState.pieces.find((p) => p.id === selectedPieceId) ?? null;
+  }, [gameState, selectedPieceId]);
+
+  const legalMoves = useMemo(() => {
+    if (!gameState || !selectedPiece || gameState.turn !== 'player' || gameState.status !== 'playing') {
+      return [];
+    }
+    return getLegalMoves(gameState, selectedPiece);
+  }, [gameState, selectedPiece]);
+
+  const { playerKingInDanger, bossKingInDanger } = useMemo(() => {
+    if (!gameState) return { playerKingInDanger: false, bossKingInDanger: false };
+    return getThreatenedKings(gameState);
+  }, [gameState]);
+
+  const handleSquareClick = (coord: Coord) => {
+    if (!gameState || gameState.status !== 'playing' || gameState.turn !== 'player') return;
+
+    // 1. If clicking a legal move destination for the currently selected piece
+    if (selectedPiece) {
+      const targetMove = legalMoves.find(
+        (m) => m.to.row === coord.row && m.to.col === coord.col
+      );
+      if (targetMove) {
+        const next = applyMove(gameState, selectedPiece.id, coord);
+        setGameState(next);
+        setSelectedPieceId(next.activePieceLockId ?? null);
+        return;
+      }
+    }
+
+    // 2. Otherwise select a friendly piece
+    const clicked = getPieceAt(gameState.pieces, coord.row, coord.col);
+    if (clicked && clicked.side === 'player') {
+      if (gameState.activePieceLockId && gameState.activePieceLockId !== clicked.id) {
+        return;
+      }
+      if (clicked.frozenTurns > 0) return;
+      setSelectedPieceId(clicked.id === selectedPieceId ? null : clicked.id);
+    } else {
+      setSelectedPieceId(null);
+    }
+  };
+
+  if (phase === 'faction_select') {
+    return <FactionSelect onSelectFaction={handleSelectFaction} />;
+  }
+
+  const currentBoss = BOSSES[stageIndex];
+  const currentFaction = FACTIONS[faction];
+
+  return (
+    <div
+      className="app-shell"
+      style={{
+        background: `radial-gradient(circle at 50% 0%, ${currentBoss.themeGlow}, #090c12 58%)`,
+      }}
+    >
+      {/* Top Bar */}
+      <header className="top-bar">
+        <div className="top-brand">
+          <Crown size={20} color="#f3d27a" />
+          <span className="brand-title">아제로스 갬빗</span>
+          <span className="brand-divider">|</span>
+          <span className="brand-stage" style={{ color: currentBoss.themeColor }}>
+            STAGE {currentBoss.stage} / {BOSSES.length} · {currentBoss.raidZone}
+          </span>
+        </div>
+
+        <div className="top-actions">
+          <button type="button" className="ghost-btn" onClick={handleRestartSameFaction}>
+            <RotateCcw size={15} />
+            <span>새 런</span>
+          </button>
+          <button type="button" className="ghost-btn" onClick={handleBackToLanding}>
+            진영 변경
+          </button>
+        </div>
+      </header>
+
+      {/* Main 3-Column Battle Layout */}
+      {gameState && (
+        <main className="battle-layout">
+          {/* Left Panel: Raid Progress & Boss Info */}
+          <aside className="side-panel">
+            <section className="panel-card boss-card" style={{ borderColor: `${currentBoss.themeColor}66` }}>
+              <div className="boss-card-head">
+                <div
+                  className="boss-emblem"
+                  style={{
+                    borderColor: currentBoss.themeColor,
+                    background: currentBoss.themeGlow,
+                  }}
+                >
+                  <Flame size={26} color={currentBoss.themeColor} />
+                </div>
+                <div>
+                  <div className="boss-zone">{currentBoss.raidZone}</div>
+                  <h2 className="boss-name" style={{ color: currentBoss.themeColor }}>
+                    {currentBoss.name}
+                  </h2>
+                  <div className="boss-title">{currentBoss.title}</div>
+                </div>
+              </div>
+
+              <div className="boss-ability-box">
+                <div className="boss-ability-title">
+                  <span>보스 고유 기믹 · {currentBoss.abilityName}</span>
+                  {currentBoss.abilityInterval > 0 && (
+                    <span className="cooldown-pill">
+                      {currentBoss.abilityInterval -
+                        ((gameState.turnNumber - 1) % currentBoss.abilityInterval)}
+                      턴 후 발동
+                    </span>
+                  )}
+                </div>
+                <p>{currentBoss.abilityDescription}</p>
+              </div>
+            </section>
+
+            <section className="panel-card">
+              <h3 className="panel-heading">레이드 원정 진행도</h3>
+              <div className="stage-list">
+                {BOSSES.map((b, idx) => {
+                  const cleared = idx < stageIndex || (idx === stageIndex && gameState.status === 'run_victory');
+                  const active = idx === stageIndex && gameState.status !== 'run_victory';
+                  return (
+                    <div
+                      key={b.id}
+                      className={`stage-row ${active ? 'stage-active' : ''} ${
+                        cleared ? 'stage-cleared' : ''
+                      }`}
+                    >
+                      <span
+                        className="stage-dot"
+                        style={{
+                          background: cleared ? '#1eff00' : active ? b.themeColor : '#3a4256',
+                        }}
+                      />
+                      <span className="stage-label">
+                        {b.stage}. {b.name}
+                      </span>
+                      <span className="stage-status">
+                        {cleared ? '처치' : active ? '전투 중' : b.raidZone}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="panel-card rules-card">
+              <h3 className="panel-heading">전투 규칙</h3>
+              <ul className="rules-list">
+                <li>
+                  <strong>승리 조건:</strong> 적 보스(킹)를 직접 처치하면 스테이지 승리!
+                </li>
+                <li>
+                  <strong>천상의 보호막:</strong> 금색 테두리 기물은 피격을 1회 방어하고 공격을
+                  튕겨냅니다.
+                </li>
+                <li>
+                  <strong>위험 지대:</strong> 붉게 빛나는 용암/대격변 칸은 다음 보스 턴 시작 시
+                  폭발합니다.
+                </li>
+              </ul>
+            </section>
+          </aside>
+
+          {/* Center: Turn Banner + Interactive Chessboard */}
+          <section className="board-column">
+            <div className="turn-banner">
+              <div className="turn-pill">TURN {gameState.turnNumber}</div>
+              <div className="turn-status">
+                {gameState.turn === 'player' ? (
+                  <>
+                    <span className="turn-dot dot-player" />
+                    <span>
+                      아군 턴{' '}
+                      {gameState.playerMovesRemaining > 1 && (
+                        <strong className="bonus-text">
+                          (남은 이동: {gameState.playerMovesRemaining}회)
+                        </strong>
+                      )}
+                      {gameState.activePieceLockId && (
+                        <strong className="bonus-text"> · 추가 행동 기물 이동!</strong>
+                      )}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="turn-dot dot-boss" />
+                    <span>{currentBoss.name}이(가) 수를 고르는 중...</span>
+                  </>
+                )}
+              </div>
+
+              {playerKingInDanger && gameState.status === 'playing' && (
+                <div className="danger-pill">
+                  <AlertTriangle size={14} /> 아군 킹 위협!
+                </div>
+              )}
+              {gameState.skipNextBossTurn && (
+                <div className="timewarp-pill">
+                  <Clock size={14} /> 시간 왜곡 예약됨
+                </div>
+              )}
+            </div>
+
+            <ChessBoard
+              state={gameState}
+              selectedPieceId={selectedPieceId}
+              legalMoves={legalMoves}
+              playerKingInDanger={playerKingInDanger}
+              bossKingInDanger={bossKingInDanger}
+              hoveredPiece={hoveredPiece}
+              onSquareClick={handleSquareClick}
+              onHoverPiece={setHoveredPiece}
+            />
+          </section>
+
+          {/* Right Panel: Faction Active Skills, Augments & Combat Log */}
+          <aside className="side-panel">
+            <section className="panel-card">
+              <div className="faction-mini-head">
+                <div
+                  className="faction-mini-badge"
+                  style={{ borderColor: currentFaction.color, color: currentFaction.accentColor }}
+                >
+                  {faction === 'alliance' ? <Shield size={18} /> : <Swords size={18} />}
+                </div>
+                <div>
+                  <div className="faction-mini-name">{currentFaction.name}</div>
+                  <div className="faction-mini-trait">
+                    {currentFaction.traitName} ({currentFaction.traitType === 'passive' ? '지속' : '액티브'})
+                  </div>
+                </div>
+              </div>
+
+              <div className="active-skills-row">
+                {faction === 'horde' && (
+                  <button
+                    type="button"
+                    className="skill-btn skill-bloodlust"
+                    disabled={
+                      gameState.bloodlustUsed ||
+                      gameState.turn !== 'player' ||
+                      gameState.status !== 'playing'
+                    }
+                    onClick={() => setGameState((prev) => (prev ? activateBloodlust(prev) : prev))}
+                  >
+                    <Flame size={16} />
+                    <span>
+                      피의 욕망 {gameState.bloodlustUsed ? '(사용됨)' : '(이번 턴 +1 이동)'}
+                    </span>
+                  </button>
+                )}
+
+                {hasAugment(gameState, 'time_warp') && (
+                  <button
+                    type="button"
+                    className="skill-btn skill-timewarp"
+                    disabled={
+                      gameState.timeWarpUsed ||
+                      gameState.turn !== 'player' ||
+                      gameState.status !== 'playing'
+                    }
+                    onClick={() => setGameState((prev) => (prev ? activateTimeWarp(prev) : prev))}
+                  >
+                    <Clock size={16} />
+                    <span>
+                      시간 왜곡 {gameState.timeWarpUsed ? '(사용됨)' : '(보스 턴 스킵)'}
+                    </span>
+                  </button>
+                )}
+
+                {faction === 'alliance' && !hasAugment(gameState, 'time_warp') && (
+                  <div className="passive-note">
+                    빛의 축복 적용 중: 아군 퀸·룩이 천상의 보호막을 지니고 전투를 시작합니다.
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <section className="panel-card">
+              <h3 className="panel-heading">
+                <Sparkles size={15} /> 보유 증강 ({ownedAugments.length})
+              </h3>
+              <div className="owned-augments-list">
+                {ownedAugments.map((id) => {
+                  const aug = AUGMENT_MAP[id];
+                  const rarity = RARITY_META[aug.rarity];
+                  return (
+                    <div
+                      key={id}
+                      className="owned-aug-item"
+                      style={{ borderColor: rarity.border, background: rarity.bg }}
+                    >
+                      <div className="owned-aug-top">
+                        <AugmentIcon iconKey={aug.iconKey} color={rarity.color} size={16} />
+                        <span className="owned-aug-name" style={{ color: rarity.color }}>
+                          {aug.name}
+                        </span>
+                        <span className="owned-aug-tag">{aug.shortTag}</span>
+                      </div>
+                      <p className="owned-aug-desc">{aug.description}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="panel-card log-card">
+              <h3 className="panel-heading">
+                <ScrollText size={15} /> 전투 기록
+              </h3>
+              <div className="combat-log-list">
+                {gameState.logs.map((entry) => (
+                  <div key={entry.id} className={`log-entry log-${entry.tone}`}>
+                    <span className="log-turn">T{entry.turn}</span>
+                    <span>{entry.text}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </aside>
+        </main>
+      )}
+
+      {/* Augment Draft Modal */}
+      {phase === 'augment_draft' && (
+        <AugmentModal
+          stageIndex={stageIndex}
+          choices={draftChoices}
+          rerollsLeft={rerollsLeft}
+          onChoose={handleChooseAugment}
+          onReroll={handleRerollAugments}
+        />
+      )}
+
+      {/* Stage Victory / Run Victory / Defeat Overlay */}
+      {phase === 'battle' && gameState && gameState.status !== 'playing' && (
+        <div className="modal-backdrop">
+          <div className="result-modal">
+            {gameState.status === 'stage_victory' && (
+              <>
+                <div className="result-icon victory-icon">
+                  <Trophy size={42} color="#f3d27a" />
+                </div>
+                <h2 className="result-title">보스 격파!</h2>
+                <p className="result-desc">
+                  <strong>{currentBoss.name}</strong>을(를) 물리치고 {currentBoss.raidZone}을(를)
+                  정복했습니다! 새로운 증강을 선택해 다음 레이드로 진격하세요.
+                </p>
+                <button type="button" className="primary-btn" onClick={handleNextStage}>
+                  증강 선택 및 다음 스테이지로
+                </button>
+              </>
+            )}
+
+            {gameState.status === 'run_victory' && (
+              <>
+                <div className="result-icon victory-icon">
+                  <Crown size={46} color="#ff9624" />
+                </div>
+                <h2 className="result-title" style={{ color: '#f3d27a' }}>
+                  아제로스 레이드 올클리어!
+                </h2>
+                <p className="result-desc">
+                  {currentFaction.name} 원정대가 라그나로스부터 데스윙까지 모든 레이드 보스를
+                  격파했습니다! ({gameState.turnNumber}턴 만에 최종 보스 처치)
+                </p>
+                <div className="result-aug-summary">
+                  {ownedAugments.map((id) => {
+                    const aug = AUGMENT_MAP[id];
+                    return (
+                      <span
+                        key={id}
+                        className="summary-chip"
+                        style={{
+                          color: RARITY_META[aug.rarity].color,
+                          borderColor: RARITY_META[aug.rarity].border,
+                        }}
+                      >
+                        {aug.name}
+                      </span>
+                    );
+                  })}
+                </div>
+                <div className="result-actions">
+                  <button type="button" className="primary-btn" onClick={handleRestartSameFaction}>
+                    같은 진영으로 새 원정
+                  </button>
+                  <button type="button" className="ghost-btn" onClick={handleBackToLanding}>
+                    진영 다시 선택
+                  </button>
+                </div>
+              </>
+            )}
+
+            {gameState.status === 'defeat' && (
+              <>
+                <div className="result-icon defeat-icon">
+                  <AlertTriangle size={42} color="#ff5252" />
+                </div>
+                <h2 className="result-title" style={{ color: '#ff6b6b' }}>
+                  원정 실패
+                </h2>
+                <p className="result-desc">
+                  [{currentBoss.raidZone}] {currentBoss.name}에게 아군 킹이 쓰러졌습니다. 새로운
+                  증강 조합으로 다시 도전하세요!
+                </p>
+                <div className="result-actions">
+                  <button type="button" className="primary-btn" onClick={handleRestartSameFaction}>
+                    다시 도전하기
+                  </button>
+                  <button type="button" className="ghost-btn" onClick={handleBackToLanding}>
+                    진영 변경
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default App;

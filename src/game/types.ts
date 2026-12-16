@@ -8,6 +8,8 @@ export type Rarity = 'uncommon' | 'rare' | 'epic' | 'legendary';
 
 export type SynergyClassId = 'mage' | 'warrior' | 'paladin' | 'rogue' | 'relic';
 
+export type MythicAffixId = 'tyrannical' | 'volcanic' | 'fortified';
+
 export type BossId = 'ragnaros' | 'illidan' | 'lich_king' | 'deathwing' | 'yogg_saron';
 
 export type AugmentId =
@@ -141,10 +143,21 @@ export interface SynergyProgress {
   active: boolean;
 }
 
+export interface MythicAffixInfo {
+  id: MythicAffixId;
+  name: string;
+  englishName: string;
+  color: string;
+  shortEffect: string;
+  description: string;
+}
+
 export interface GameState {
   stageIndex: number;
   bossId: BossId;
   faction: FactionId;
+  mythicLevel: number;
+  affixes: MythicAffixId[];
   pieces: Piece[];
   hazards: TileHazard[];
   turn: Side;

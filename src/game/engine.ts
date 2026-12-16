@@ -1,4 +1,13 @@
-import { AUGMENT_MAP, AUGMENTS, BOSSES, CLASS_SYNERGIES, CLASS_SYNERGY_MAP, FACTIONS } from './data';
+import {
+  AUGMENT_MAP,
+  AUGMENTS,
+  BOSSES,
+  CLASS_SYNERGIES,
+  CLASS_SYNERGY_MAP,
+  FACTIONS,
+  getAffixesForMythicLevel,
+  MYTHIC_AFFIX_MAP,
+} from './data';
 import {
   AugmentId,
   Coord,
@@ -6,6 +15,7 @@ import {
   FactionId,
   GameState,
   MoveOption,
+  MythicAffixId,
   Piece,
   PieceType,
   Rarity,
@@ -83,9 +93,15 @@ function addPing(state: GameState, row: number, col: number, label: string, colo
   state.effectPings = [...state.effectPings, ping];
 }
 
+export function hasAffix(state: GameState, affix: MythicAffixId): boolean {
+  return (state.affixes ?? []).includes(affix);
+}
+
 function cloneState(state: GameState): GameState {
   return {
     ...state,
+    mythicLevel: state.mythicLevel ?? 0,
+    affixes: [...(state.affixes ?? [])],
     pieces: state.pieces.map((p) => ({ ...p })),
     hazards: state.hazards.map((h) => ({ ...h })),
     augments: [...state.augments],
@@ -115,9 +131,11 @@ function findNearestEmptySquare(pieces: Piece[], targetRow: number, targetCol: n
 export function createStageState(
   faction: FactionId,
   stageIndex: number,
-  augments: AugmentId[]
+  augments: AugmentId[],
+  mythicLevel = 0
 ): GameState {
   const boss = BOSSES[stageIndex];
+  const affixes = getAffixesForMythicLevel(mythicLevel);
   const pieces: Piece[] = [];
   let uid = 1;
 
@@ -178,6 +196,8 @@ export function createStageState(
     stageIndex,
     bossId: boss.id,
     faction,
+    mythicLevel,
+    affixes,
     pieces,
     hazards: [],
     turn: 'player',
@@ -250,6 +270,25 @@ export function createStageState(
     }
   }
 
+  // Apply Mythic+ Tyrannical affix: boss king + up to 2 unshielded major boss pieces gain shield
+  if (hasAffix(state, 'tyrannical')) {
+    const bossKing = state.pieces.find((p) => p.side === 'boss' && p.type === 'king');
+    if (bossKing) bossKing.hasShield = true;
+
+    const majorPriority: PieceType[] = ['queen', 'rook', 'bishop', 'knight'];
+    let granted = 0;
+    for (const type of majorPriority) {
+      for (const p of state.pieces) {
+        if (granted >= 2) break;
+        if (p.side === 'boss' && p.type === type && !p.hasShield) {
+          p.hasShield = true;
+          granted += 1;
+        }
+      }
+      if (granted >= 2) break;
+    }
+  }
+
   // Apply Relic 2-set synergy: extra move on Turn 1
   if (hasSynergy(state, 'relic')) {
     state.playerMovesRemaining += 1;
@@ -261,6 +300,11 @@ export function createStageState(
     `${FACTIONS[faction].name} 원정대가 전투를 시작합니다! 적 보스(킹)를 처치하세요.`,
     'info'
   );
+
+  if (mythicLevel > 0 && affixes.length > 0) {
+    const affixNames = affixes.map((id) => MYTHIC_AFFIX_MAP[id].name).join(' · ');
+    addLog(state, `[신화 +${mythicLevel}] 활성 어픽스: ${affixNames}`, 'danger');
+  }
 
   for (const entry of getSynergyProgress(state.augments)) {
     if (entry.active) {
@@ -1007,16 +1051,57 @@ export function detonateHazardsAndRunBossEffects(
     }
   }
 
+  // 4b. Mythic+ Affix Periodic Effects
+  if (hasAffix(next, 'volcanic') && next.turnNumber % 2 === 0) {
+    const occupiedHazardKeys = new Set(next.hazards.map((h) => `${h.row},${h.col}`));
+    const candidates = next.pieces
+      .filter((p) => p.side === 'player' && !occupiedHazardKeys.has(`${p.row},${p.col}`))
+      .sort(() => Math.random() - 0.5);
+    const chosen = candidates[0];
+    if (chosen) {
+      next.hazards.push({ row: chosen.row, col: chosen.col, kind: 'magma', turnsRemaining: 1 });
+      addLog(next, '[화산 어픽스] 아군 발밑에 용암 분출이 예고되었습니다!', 'danger');
+    }
+  }
+
+  if (hasAffix(next, 'fortified') && next.turnNumber % 3 === 0) {
+    const bossKing = next.pieces.find((p) => p.side === 'boss' && p.type === 'king');
+    const spawn = findNearestEmptySquare(
+      next.pieces,
+      bossKing ? bossKing.row + 1 : 1,
+      bossKing ? bossKing.col : 4,
+      [1, 2, 0]
+    );
+    if (spawn) {
+      next.pieces.push({
+        id: `b_${next.nextPieceUid++}`,
+        type: 'pawn',
+        side: 'boss',
+        row: spawn.row,
+        col: spawn.col,
+        hasShield: false,
+        frozenTurns: 0,
+        hasMoved: false,
+      });
+      addLog(next, '[경화 어픽스] 보스 진영에 강화 병사(폰) 1기가 증원되었습니다!', 'danger');
+      addPing(next, spawn.row, spawn.col, '경화 증원', '#f3d27a');
+    }
+  }
+
   // 5. Return to Player turn
   startPlayerTurn(next);
   return next;
 }
 
-export function rollAugmentChoices(owned: AugmentId[], stageIndex: number): AugmentId[] {
+export function rollAugmentChoices(
+  owned: AugmentId[],
+  stageIndex: number,
+  mythicLevel = 0
+): AugmentId[] {
   const pool = AUGMENTS.filter((a) => !owned.includes(a.id));
   if (pool.length <= 3) return pool.map((a) => a.id);
 
-  const weights: Record<Rarity, number> =
+  const baseWeights: Record<Rarity, number> =
     stageIndex === 0
       ? { uncommon: 40, rare: 40, epic: 16, legendary: 4 }
       : stageIndex === 1
@@ -1026,6 +1111,16 @@ export function rollAugmentChoices(owned: AugmentId[], stageIndex: number): Augm
       : stageIndex === 3
       ? { uncommon: 5, rare: 20, epic: 40, legendary: 35 }
       : { uncommon: 0, rare: 15, epic: 40, legendary: 45 };
+
+  const weights: Record<Rarity, number> =
+    mythicLevel > 0
+      ? {
+          uncommon: Math.max(0, baseWeights.uncommon - 10),
+          rare: baseWeights.rare,
+          epic: baseWeights.epic + 5,
+          legendary: baseWeights.legendary + 5,
+        }
+      : baseWeights;
 
   const picked: AugmentId[] = [];
   const candidates = [...pool];

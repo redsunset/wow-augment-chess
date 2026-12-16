@@ -105,3 +105,24 @@
 
 ### 다음 할 일
 - Phase 2 다음 항목([docs/ROADMAP.md](./ROADMAP.md)): **신화+(Mythic+) 난이도 확장** → **증강 플러그인 아키텍처 리팩토링**.
+
+---
+
+## 2026-12-17 (7차) — 신화+(Mythic+) 난이도 & 어픽스 시스템 구현
+
+### 결론
+- **신화+ 3단계 쐐기돌 & 어픽스 3종 구현**: 4단계(데스윙) 이상 클리어 시 해금되어 `localStorage`(`wow-augment-chess-meta-v1`)에 영속 저장되며, 신화+ 클리어 시 다음 단계(+1 → +2 → +3)가 순차 해금.
+  - **신화 +1 (`폭군`)**: 보스 킹 + 미보호 보스 주요 기물 2기에 시작 보호막 부여
+  - **신화 +2 (`폭군·화산`)**: 매 2턴 아군 기물 발밑 1곳에 화산(용암) 예고 추가
+  - **신화 +3 (`폭군·화산·경화`)**: 매 3턴 보스 진영에 강화 폰 1기 증원 추가
+- **보상 & 밸런스**: 신화+ 도전 시 드래프트 리롤 +1회(총 2회) 및 영웅/전설 증강 출현 가중치 상승.
+- **UI 연동**: 진영 선택 화면(`FactionSelect`)에 난이도/어픽스 선택 패널 추가, 전투 상단 `신화 +N` 배지 및 보스 카드 활성 어픽스 목록 표시.
+- **검증**: 신화+ 어픽스 단위 테스트 추가 후 `npm test`(15/15) 및 `npm run build` 통과.
+
+### 주요 변경 파일
+- `src/game/types.ts`, `src/game/data.ts`, `src/game/engine.ts`, `src/game/storage.ts`, `src/game/engine.test.ts`
+- `src/components/FactionSelect.tsx`, `src/App.tsx`, `src/styles.css`
+- `docs/ROADMAP.md`, `docs/WORKLOG.md`
+
+### 다음 할 일
+- Phase 2 다음 항목([docs/ROADMAP.md](./ROADMAP.md)): **증강 플러그인 아키텍처 리팩토링 (코어 전환)** → **증강 플러그인 확장 검증 & 학습 기록**.

@@ -19,7 +19,7 @@ import { BossIntroModal } from './components/BossIntroModal';
 import { ChessBoard } from './components/ChessBoard';
 import { FactionSelect } from './components/FactionSelect';
 import { chooseBossMove } from './game/ai';
-import { AUGMENT_MAP, BOSSES, FACTIONS, RARITY_META } from './game/data';
+import { AUGMENT_MAP, BOSSES, FACTIONS, MYTHIC_AFFIX_MAP, RARITY_META } from './game/data';
 import {
   activateBloodlust,
   activateTimeWarp,
@@ -33,7 +33,14 @@ import {
   hasAugment,
   rollAugmentChoices,
 } from './game/engine';
-import { clearSavedRun, loadRun, saveRun } from './game/storage';
+import {
+  clearSavedRun,
+  loadMetaProgress,
+  loadRun,
+  MetaProgress,
+  saveMetaProgress,
+  saveRun,
+} from './game/storage';
 import { getMuted, playSound, playSoundsForTransition, setMuted } from './game/sound';
 import { AugmentId, Coord, FactionId, GameState, Piece } from './game/types';
 
@@ -45,6 +52,8 @@ export const App: React.FC = () => {
   const [phase, setPhase] = useState<ScreenPhase>(initialSave?.phase ?? 'faction_select');
   const [faction, setFaction] = useState<FactionId>(initialSave?.faction ?? 'alliance');
   const [stageIndex, setStageIndex] = useState<number>(initialSave?.stageIndex ?? 0);
+  const [mythicLevel, setMythicLevel] = useState<number>(initialSave?.mythicLevel ?? 0);
+  const [meta, setMeta] = useState<MetaProgress>(() => loadMetaProgress());
   const [ownedAugments, setOwnedAugments] = useState<AugmentId[]>(
     initialSave?.ownedAugments ?? []
   );
@@ -56,6 +65,29 @@ export const App: React.FC = () => {
   const [showBossIntro, setShowBossIntro] = useState<boolean>(false);
   const [bossIntroOpenedMidBattle, setBossIntroOpenedMidBattle] = useState<boolean>(false);
   const [muted, setMutedState] = useState<boolean>(() => getMuted());
+
+  // Unlock Mythic+ when clearing Stage 4 (Deathwing) or Stage 5 (Yogg-Saron)
+  useEffect(() => {
+    if (!gameState) return;
+    const clearedRaid =
+      gameState.status === 'run_victory' ||
+      (gameState.status === 'stage_victory' && stageIndex >= 3);
+    if (!clearedRaid) return;
+
+    setMeta((prev) => {
+      const nextHighest =
+        mythicLevel > 0 ? Math.max(prev.highestMythicCleared, mythicLevel) : prev.highestMythicCleared;
+      if (prev.mythicUnlocked && prev.highestMythicCleared === nextHighest) {
+        return prev;
+      }
+      const updated: MetaProgress = {
+        mythicUnlocked: true,
+        highestMythicCleared: nextHighest,
+      };
+      saveMetaProgress(updated);
+      return updated;
+    });
+  }, [gameState?.status, stageIndex, mythicLevel]);
 
   const handleToggleMute = () => {
     const nextMuted = !muted;
@@ -85,20 +117,21 @@ export const App: React.FC = () => {
       phase,
       faction,
       stageIndex,
+      mythicLevel,
       ownedAugments,
       draftChoices,
       rerollsLeft,
       gameState,
     });
-  }, [phase, faction, stageIndex, ownedAugments, draftChoices, rerollsLeft, gameState]);
+  }, [phase, faction, stageIndex, mythicLevel, ownedAugments, draftChoices, rerollsLeft, gameState]);
 
   // Start a new run with chosen faction -> first augment draft
   const handleSelectFaction = (chosen: FactionId) => {
     setFaction(chosen);
     setStageIndex(0);
     setOwnedAugments([]);
-    setDraftChoices(rollAugmentChoices([], 0));
-    setRerollsLeft(1);
+    setDraftChoices(rollAugmentChoices([], 0, mythicLevel));
+    setRerollsLeft(mythicLevel > 0 ? 2 : 1);
     setGameState(null);
     setSelectedPieceId(null);
     setPhase('augment_draft');
@@ -106,7 +139,7 @@ export const App: React.FC = () => {
 
   const handleRerollAugments = () => {
     if (rerollsLeft <= 0) return;
-    setDraftChoices(rollAugmentChoices(ownedAugments, stageIndex));
+    setDraftChoices(rollAugmentChoices(ownedAugments, stageIndex, mythicLevel));
     setRerollsLeft((r) => r - 1);
   };
 
@@ -114,7 +147,7 @@ export const App: React.FC = () => {
     playSound('skill');
     const nextAugments = [...ownedAugments, augId];
     setOwnedAugments(nextAugments);
-    const initial = createStageState(faction, stageIndex, nextAugments);
+    const initial = createStageState(faction, stageIndex, nextAugments, mythicLevel);
     setGameState(initial);
     setSelectedPieceId(null);
     setBossIntroOpenedMidBattle(false);
@@ -125,8 +158,8 @@ export const App: React.FC = () => {
   const handleNextStage = () => {
     const nextStage = stageIndex + 1;
     setStageIndex(nextStage);
-    setDraftChoices(rollAugmentChoices(ownedAugments, nextStage));
-    setRerollsLeft(1);
+    setDraftChoices(rollAugmentChoices(ownedAugments, nextStage, mythicLevel));
+    setRerollsLeft(mythicLevel > 0 ? 2 : 1);
     setSelectedPieceId(null);
     setPhase('augment_draft');
   };
@@ -217,7 +250,14 @@ export const App: React.FC = () => {
   };
 
   if (phase === 'faction_select') {
-    return <FactionSelect onSelectFaction={handleSelectFaction} />;
+    return (
+      <FactionSelect
+        meta={meta}
+        selectedMythicLevel={mythicLevel}
+        onSelectMythicLevel={setMythicLevel}
+        onSelectFaction={handleSelectFaction}
+      />
+    );
   }
 
   const currentBoss = BOSSES[stageIndex];
@@ -256,6 +296,7 @@ export const App: React.FC = () => {
           <span className="brand-stage" style={{ color: currentBoss.themeColor }}>
             STAGE {currentBoss.stage} / {BOSSES.length} · {currentBoss.raidZone}
           </span>
+          {mythicLevel > 0 && <span className="mythic-top-pill">신화 +{mythicLevel}</span>}
         </div>
 
         <div className="top-actions">
@@ -330,6 +371,23 @@ export const App: React.FC = () => {
                 </div>
                 <p>{currentBoss.abilityDescription}</p>
               </div>
+
+              {gameState.mythicLevel > 0 && gameState.affixes.length > 0 && (
+                <div className="mythic-battle-box">
+                  <div className="mythic-battle-head">신화 +{gameState.mythicLevel} 어픽스</div>
+                  <div className="mythic-battle-list">
+                    {gameState.affixes.map((affixId) => {
+                      const affix = MYTHIC_AFFIX_MAP[affixId];
+                      return (
+                        <div key={affix.id} className="mythic-battle-item">
+                          <strong style={{ color: affix.color }}>{affix.name}</strong>
+                          <span>{affix.shortEffect}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </section>
 
             <section className="panel-card">

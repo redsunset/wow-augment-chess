@@ -8,6 +8,7 @@ import {
   detonateHazardsAndRunBossEffects,
   getLegalMoves,
   getSynergyProgress,
+  hasAffix,
   hasSynergy,
   rollAugmentChoices,
 } from './engine';
@@ -225,5 +226,37 @@ describe('WoW Augment Chess Engine', () => {
     const playerQueen = afterAbility.pieces.find((p) => p.side === 'player' && p.type === 'queen')!;
     expect(playerQueen.frozenTurns).toBe(1);
     expect(getLegalMoves(afterAbility, playerQueen).length).toBe(0);
+  });
+
+  it('applies Mythic+ Tyrannical, Volcanic, and Fortified affixes cleanly', () => {
+    // M+1 Tyrannical: Ragnaros boss king (normally unshielded) + 2 major pieces gain shield
+    const m1 = createStageState('horde', 0, [], 1);
+    expect(m1.mythicLevel).toBe(1);
+    expect(hasAffix(m1, 'tyrannical')).toBe(true);
+    expect(hasAffix(m1, 'volcanic')).toBe(false);
+    const ragKing = m1.pieces.find((p) => p.side === 'boss' && p.type === 'king')!;
+    expect(ragKing.hasShield).toBe(true);
+    const shieldedMajors = m1.pieces.filter(
+      (p) => p.side === 'boss' && p.type !== 'king' && p.type !== 'pawn' && p.hasShield
+    );
+    expect(shieldedMajors.length).toBe(2);
+
+    // M+2 Volcanic on Illidan (Stage 1, no native hazards): Turn 2 spawns 1 magma hazard
+    const m2 = createStageState('horde', 1, [], 2);
+    m2.turn = 'boss';
+    m2.turnNumber = 2;
+    const afterM2 = detonateHazardsAndRunBossEffects(m2, null);
+    expect(afterM2.hazards.filter((h) => h.kind === 'magma').length).toBe(1);
+
+    // M+3 Fortified on Illidan (Stage 1, no native summon): Turn 3 summons 1 extra boss pawn
+    const m3 = createStageState('horde', 1, [], 3);
+    const initialBossPawns = m3.pieces.filter((p) => p.side === 'boss' && p.type === 'pawn').length;
+    m3.turn = 'boss';
+    m3.turnNumber = 3;
+    const afterM3 = detonateHazardsAndRunBossEffects(m3, null);
+    const afterBossPawns = afterM3.pieces.filter(
+      (p) => p.side === 'boss' && p.type === 'pawn'
+    ).length;
+    expect(afterBossPawns).toBe(initialBossPawns + 1);
   });
 });

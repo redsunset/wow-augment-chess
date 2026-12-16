@@ -4,6 +4,8 @@ import {
   ClassSynergyInfo,
   FactionId,
   FactionInfo,
+  MythicAffixId,
+  MythicAffixInfo,
   Rarity,
   SynergyClassId,
 } from './types';
@@ -505,3 +507,46 @@ export const CLASS_SYNERGIES: ClassSynergyInfo[] = [
 export const CLASS_SYNERGY_MAP: Record<SynergyClassId, ClassSynergyInfo> = Object.fromEntries(
   CLASS_SYNERGIES.map((s) => [s.id, s])
 ) as Record<SynergyClassId, ClassSynergyInfo>;
+
+export const MAX_MYTHIC_LEVEL = 3;
+
+export const MYTHIC_AFFIXES: MythicAffixInfo[] = [
+  {
+    id: 'tyrannical',
+    name: '폭군',
+    englishName: 'Tyrannical',
+    color: '#ff5252',
+    shortEffect: '보스 킹 + 주요 기물 2기 보호막',
+    description:
+      '매 전투 시작 시 보스 킹과 보호막이 없는 보스 주요 기물 2기(퀸→룩→비숍→나이트 우선)가 천상의 보호막을 획득합니다.',
+  },
+  {
+    id: 'volcanic',
+    name: '화산',
+    englishName: 'Volcanic',
+    color: '#ff8a24',
+    shortEffect: '매 2턴 아군 발밑 화산 분출',
+    description:
+      '매 2턴마다 보스 턴 종료 시 아군 기물이 서 있는 칸 1곳에 화산 분출(용암)을 예고합니다.',
+  },
+  {
+    id: 'fortified',
+    name: '경화',
+    englishName: 'Fortified',
+    color: '#f3d27a',
+    shortEffect: '매 3턴 보스 진영 폰 1기 증원',
+    description:
+      '매 3턴마다 보스 턴 종료 시 보스 진영 빈 칸에 강화 보스 폰 1기가 추가 소환됩니다.',
+  },
+];
+
+export const MYTHIC_AFFIX_MAP: Record<MythicAffixId, MythicAffixInfo> = Object.fromEntries(
+  MYTHIC_AFFIXES.map((a) => [a.id, a])
+) as Record<MythicAffixId, MythicAffixInfo>;
+
+export function getAffixesForMythicLevel(mythicLevel: number): MythicAffixId[] {
+  if (mythicLevel <= 0) return [];
+  if (mythicLevel === 1) return ['tyrannical'];
+  if (mythicLevel === 2) return ['tyrannical', 'volcanic'];
+  return ['tyrannical', 'volcanic', 'fortified'];
+}

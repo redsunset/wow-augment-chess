@@ -1784,3 +1784,160 @@ button {
     justify-content: center;
   }
 }
+
+/* Mythic+ Difficulty & Affixes */
+.roadmap-chip-hidden {
+  border-style: dashed;
+  opacity: 0.78;
+}
+
+.mythic-selector-panel {
+  margin: 18px auto 0;
+  max-width: 720px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(16, 21, 34, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+.mythic-selector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mythic-selector-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #eef2fa;
+}
+
+.mythic-lock-hint,
+.mythic-unlocked-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #9ba8c2;
+}
+
+.mythic-unlocked-hint {
+  color: #f3d27a;
+  font-weight: 700;
+}
+
+.mythic-tier-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mythic-tier-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #c8d3e8;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.mythic-tier-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.mythic-tier-active {
+  color: #f3d27a;
+  border-color: rgba(243, 210, 122, 0.7);
+  background: rgba(243, 210, 122, 0.14);
+}
+
+.mythic-tier-active-hard {
+  color: #ff8080;
+  border-color: rgba(255, 82, 82, 0.8);
+  background: rgba(255, 82, 82, 0.18);
+  box-shadow: 0 0 14px rgba(255, 82, 82, 0.25);
+}
+
+.mythic-affix-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mythic-affix-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mythic-affix-pill {
+  font-size: 11.5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid;
+}
+
+.mythic-bonus-note,
+.mythic-normal-note {
+  font-size: 11.5px;
+  color: #a9b6cf;
+}
+
+.mythic-bonus-note {
+  color: #7ee39b;
+}
+
+.mythic-top-pill {
+  font-size: 11px;
+  font-weight: 800;
+  color: #ff8c8c;
+  background: rgba(255, 82, 82, 0.18);
+  border: 1px solid rgba(255, 82, 82, 0.55);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.mythic-battle-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 82, 82, 0.08);
+  border: 1px solid rgba(255, 82, 82, 0.32);
+}
+
+.mythic-battle-head {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #ff8c8c;
+  margin-bottom: 6px;
+}
+
+.mythic-battle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mythic-battle-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #cfd8ec;
+}

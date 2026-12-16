@@ -176,7 +176,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
           </div>
         ) : (
           <span className="inspector-placeholder">
-            기물 위에 마우스를 올리면 직업과 보호막·빙결 상태를 확인할 수 있습니다.
+            기물을 탭하거나 마우스를 올리면 직업과 보호막·빙결 상태를 확인할 수 있습니다.
           </span>
         )}
       </div>

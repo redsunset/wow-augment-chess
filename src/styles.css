@@ -26,6 +26,8 @@ button {
   font-family: inherit;
   cursor: pointer;
   color: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Landing / Faction Select */
@@ -563,6 +565,9 @@ button {
   border-radius: 12px;
   overflow: hidden;
   border: 2px solid var(--border-gold);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
 }
 
 .board-square {
@@ -1192,8 +1197,11 @@ button {
 @media (max-width: 1180px) {
   .battle-layout {
     grid-template-columns: 1fr;
-    max-width: 640px;
+    max-width: 620px;
+    width: 100%;
     margin: 0 auto;
+    padding: 14px 14px 28px;
+    gap: 14px;
   }
 
   .board-column {
@@ -1202,8 +1210,198 @@ button {
 }
 
 @media (max-width: 780px) {
-  .faction-grid,
+  .landing-screen {
+    padding: 24px 14px 36px;
+    gap: 22px;
+    justify-content: flex-start;
+  }
+
+  .hero-subtitle {
+    font-size: 14px;
+    margin-bottom: 18px;
+  }
+
+  .raid-roadmap {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+
+  .roadmap-chip {
+    min-width: 0;
+    padding: 8px 10px;
+  }
+
+  .faction-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .faction-card {
+    padding: 18px;
+    gap: 14px;
+  }
+
+  .faction-crest {
+    width: 54px;
+    height: 54px;
+  }
+
+  .faction-name {
+    font-size: 22px;
+  }
+
+  .top-bar {
+    padding: 10px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .brand-title {
+    font-size: 15px;
+  }
+
+  .brand-divider {
+    display: none;
+  }
+
+  .brand-stage {
+    font-size: 11px;
+    flex-basis: 100%;
+  }
+
+  .top-brand {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .ghost-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+    min-height: 34px;
+  }
+
+  .battle-layout {
+    padding: 10px 10px 24px;
+    gap: 12px;
+  }
+
+  .turn-banner {
+    padding: 8px 10px;
+    gap: 6px 8px;
+  }
+
+  .turn-status {
+    font-size: 12px;
+  }
+
+  .danger-pill,
+  .timewarp-pill {
+    margin-left: 0;
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+
+  .chess-board {
+    border-radius: 8px;
+  }
+
+  .coord-rank,
+  .coord-file {
+    font-size: 8.5px;
+  }
+
+  .effect-ping {
+    font-size: 9px;
+    padding: 1px 5px;
+  }
+
+  .inspector-bar {
+    padding: 8px 10px;
+    min-height: 38px;
+  }
+
+  .inspector-side {
+    font-size: 12px;
+  }
+
+  .inspector-placeholder {
+    font-size: 11px;
+  }
+
+  .panel-card {
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .owned-augments-list,
+  .combat-log-list {
+    max-height: 180px;
+  }
+
+  .modal-backdrop {
+    align-items: flex-start;
+    overflow-y: auto;
+    padding: 14px 12px 24px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .augment-modal {
+    padding: 18px 14px;
+    border-radius: 16px;
+    margin: auto 0;
+  }
+
+  .augment-modal-header {
+    margin-bottom: 16px;
+  }
+
+  .augment-modal-title {
+    font-size: 20px;
+  }
+
+  .augment-modal-sub {
+    font-size: 12.5px;
+  }
+
   .augment-cards-grid {
     grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .augment-card {
+    padding: 14px;
+    gap: 6px;
+  }
+
+  .augment-icon-circle {
+    width: 46px;
+    height: 46px;
+    margin: 2px 0;
+  }
+
+  .augment-card-name {
+    font-size: 16px;
+  }
+
+  .augment-card-desc {
+    font-size: 12px;
+  }
+
+  .result-modal {
+    padding: 24px 18px;
+    margin: auto 0;
+  }
+
+  .result-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .result-actions button {
+    width: 100%;
+    justify-content: center;
   }
 }

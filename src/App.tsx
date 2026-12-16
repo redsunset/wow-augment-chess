@@ -108,7 +108,7 @@ export const App: React.FC = () => {
         const bossMove = chooseBossMove(prev);
         return detonateHazardsAndRunBossEffects(prev, bossMove);
       });
-    }, 450);
+    }, 1050);
 
     return () => window.clearTimeout(timer);
   }, [phase, gameState]);
@@ -146,8 +146,11 @@ export const App: React.FC = () => {
       }
     }
 
-    // 2. Otherwise select a friendly piece
+    // 2. Otherwise select a friendly piece (or inspect enemy piece on touch)
     const clicked = getPieceAt(gameState.pieces, coord.row, coord.col);
+    if (clicked) {
+      setHoveredPiece(clicked);
+    }
     if (clicked && clicked.side === 'player') {
       if (gameState.activePieceLockId && gameState.activePieceLockId !== clicked.id) {
         return;

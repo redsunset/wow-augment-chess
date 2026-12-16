@@ -221,6 +221,21 @@ export const App: React.FC = () => {
 
   const currentBoss = BOSSES[stageIndex];
   const currentFaction = FACTIONS[faction];
+  const hasTimeWarp = Boolean(gameState && hasAugment(gameState, 'time_warp'));
+  const hasActiveSkills = Boolean(gameState && (faction === 'horde' || hasTimeWarp));
+  const canUseActiveSkill = Boolean(
+    gameState && gameState.turn === 'player' && gameState.status === 'playing'
+  );
+
+  const handleActivateBloodlust = () => {
+    playSound('skill');
+    setGameState((prev) => (prev ? activateBloodlust(prev) : prev));
+  };
+
+  const handleActivateTimeWarp = () => {
+    playSound('skill');
+    setGameState((prev) => (prev ? activateTimeWarp(prev) : prev));
+  };
 
   return (
     <div
@@ -413,6 +428,40 @@ export const App: React.FC = () => {
               onSquareClick={handleSquareClick}
               onHoverPiece={setHoveredPiece}
             />
+
+            {hasActiveSkills && (
+              <div className="mobile-skill-bar" role="region" aria-label="액티브 스킬 빠른 실행">
+                {faction === 'horde' && (
+                  <button
+                    type="button"
+                    className="skill-btn skill-bloodlust mobile-skill-btn"
+                    disabled={gameState.bloodlustUsed || !canUseActiveSkill}
+                    onClick={handleActivateBloodlust}
+                  >
+                    <Flame size={17} />
+                    <span className="mobile-skill-label">
+                      <strong>피의 욕망</strong>
+                      <small>{gameState.bloodlustUsed ? '사용됨' : '이번 턴 +1 이동'}</small>
+                    </span>
+                  </button>
+                )}
+
+                {hasTimeWarp && (
+                  <button
+                    type="button"
+                    className="skill-btn skill-timewarp mobile-skill-btn"
+                    disabled={gameState.timeWarpUsed || !canUseActiveSkill}
+                    onClick={handleActivateTimeWarp}
+                  >
+                    <Clock size={17} />
+                    <span className="mobile-skill-label">
+                      <strong>시간 왜곡</strong>
+                      <small>{gameState.timeWarpUsed ? '사용됨' : '보스 턴 스킵'}</small>
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
           </section>
 
           {/* Right Panel: Faction Active Skills, Augments & Combat Log */}
@@ -437,16 +486,9 @@ export const App: React.FC = () => {
                 {faction === 'horde' && (
                   <button
                     type="button"
-                    className="skill-btn skill-bloodlust"
-                    disabled={
-                      gameState.bloodlustUsed ||
-                      gameState.turn !== 'player' ||
-                      gameState.status !== 'playing'
-                    }
-                    onClick={() => {
-                      playSound('skill');
-                      setGameState((prev) => (prev ? activateBloodlust(prev) : prev));
-                    }}
+                    className="skill-btn skill-bloodlust desktop-active-skill"
+                    disabled={gameState.bloodlustUsed || !canUseActiveSkill}
+                    onClick={handleActivateBloodlust}
                   >
                     <Flame size={16} />
                     <span>
@@ -455,19 +497,12 @@ export const App: React.FC = () => {
                   </button>
                 )}
 
-                {hasAugment(gameState, 'time_warp') && (
+                {hasTimeWarp && (
                   <button
                     type="button"
-                    className="skill-btn skill-timewarp"
-                    disabled={
-                      gameState.timeWarpUsed ||
-                      gameState.turn !== 'player' ||
-                      gameState.status !== 'playing'
-                    }
-                    onClick={() => {
-                      playSound('skill');
-                      setGameState((prev) => (prev ? activateTimeWarp(prev) : prev));
-                    }}
+                    className="skill-btn skill-timewarp desktop-active-skill"
+                    disabled={gameState.timeWarpUsed || !canUseActiveSkill}
+                    onClick={handleActivateTimeWarp}
                   >
                     <Clock size={16} />
                     <span>
@@ -476,7 +511,7 @@ export const App: React.FC = () => {
                   </button>
                 )}
 
-                {faction === 'alliance' && !hasAugment(gameState, 'time_warp') && (
+                {faction === 'alliance' && !hasTimeWarp && (
                   <div className="passive-note">
                     빛의 축복 적용 중: 아군 퀸·룩이 천상의 보호막을 지니고 전투를 시작합니다.
                   </div>

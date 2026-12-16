@@ -817,6 +817,10 @@ button {
   gap: 8px;
 }
 
+.mobile-skill-bar {
+  display: none;
+}
+
 .skill-btn {
   display: flex;
   align-items: center;
@@ -1313,6 +1317,48 @@ button {
 
   .board-column {
     order: -1;
+  }
+
+  .mobile-skill-bar {
+    width: 100%;
+    position: sticky;
+    bottom: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 12px;
+    background: rgba(11, 15, 24, 0.92);
+    border: 1px solid rgba(243, 210, 122, 0.28);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  }
+
+  .mobile-skill-btn {
+    flex: 1;
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+
+  .mobile-skill-label {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.2;
+  }
+
+  .mobile-skill-label strong {
+    font-size: 13px;
+  }
+
+  .mobile-skill-label small {
+    font-size: 10.5px;
+    font-weight: 500;
+    opacity: 0.85;
+  }
+
+  .desktop-active-skill {
+    display: none;
   }
 }
 

@@ -38,3 +38,19 @@
 - `src/components/BossIntroModal.tsx`, `src/components/AugmentModal.tsx`, `src/components/ChessBoard.tsx`
 - `src/game/storage.ts`, `src/App.tsx`, `src/styles.css`, `index.html`
 - `README.md`, `docs/ROADMAP.md`, `docs/WORKLOG.md`
+
+---
+
+## 2026-12-16 (3차) — Phase 1 손맛 · 모바일 액티브 스킬 바 구현
+
+### 결론
+- **Web Audio 합성 효과음 & 음소거 토글**: 외부 음원 없이 8종 효과음 합성(`src/game/sound.ts`) 및 상단 음소거 토글 반영.
+- **모바일 액티브 스킬 고정 바**: `≤ 1180px` 화면에서 호드 `피의 욕망`과 `시간 왜곡` 액티브 스킬을 체스판 바로 아래 스티키 원탭 바(`.mobile-skill-bar`)로 배치하고 우측 패널 중복 버튼 숨김 처리.
+- **검증**: `npm test`(7/7) 및 `npm run build` 통과.
+
+### 주요 변경 파일
+- `src/App.tsx`, `src/styles.css`, `src/game/sound.ts`
+- `docs/ROADMAP.md`, `docs/WORKLOG.md`
+
+### 다음 할 일
+- [docs/ROADMAP.md](./ROADMAP.md) 다음 미완료 항목(보스 이동 궤적 강조 → 직업 시너지 → 보스/난이도 확장) 순차 구현.

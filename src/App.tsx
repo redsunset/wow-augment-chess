@@ -125,7 +125,7 @@ export const App: React.FC = () => {
     });
   }, [phase, faction, stageIndex, mythicLevel, ownedAugments, draftChoices, rerollsLeft, gameState]);
 
-  // Start a new run with chosen faction -> first augment draft
+  // Start a new run with chosen faction -> Boss Info first, then Augment Draft
   const handleSelectFaction = (chosen: FactionId) => {
     setFaction(chosen);
     setStageIndex(0);
@@ -134,6 +134,8 @@ export const App: React.FC = () => {
     setRerollsLeft(mythicLevel > 0 ? 2 : 1);
     setGameState(null);
     setSelectedPieceId(null);
+    setBossIntroOpenedMidBattle(false);
+    setShowBossIntro(true);
     setPhase('augment_draft');
   };
 
@@ -151,7 +153,7 @@ export const App: React.FC = () => {
     setGameState(initial);
     setSelectedPieceId(null);
     setBossIntroOpenedMidBattle(false);
-    setShowBossIntro(true);
+    setShowBossIntro(false);
     setPhase('battle');
   };
 
@@ -161,6 +163,8 @@ export const App: React.FC = () => {
     setDraftChoices(rollAugmentChoices(ownedAugments, nextStage, mythicLevel));
     setRerollsLeft(mythicLevel > 0 ? 2 : 1);
     setSelectedPieceId(null);
+    setBossIntroOpenedMidBattle(false);
+    setShowBossIntro(true);
     setPhase('augment_draft');
   };
 
@@ -169,9 +173,13 @@ export const App: React.FC = () => {
   };
 
   const handleBackToLanding = () => {
-    setPhase('faction_select');
-    setGameState(null);
+    clearSavedRun();
+    setShowBossIntro(false);
+    setBossIntroOpenedMidBattle(false);
+    setHoveredPiece(null);
     setSelectedPieceId(null);
+    setGameState(null);
+    setPhase('faction_select');
   };
 
   // Auto-select locked piece during bonus move (Shadowstep / Windfury)
@@ -249,6 +257,8 @@ export const App: React.FC = () => {
     }
   };
 
+  const synergyProgress = useMemo(() => getSynergyProgress(ownedAugments), [ownedAugments]);
+
   if (phase === 'faction_select') {
     return (
       <FactionSelect
@@ -277,8 +287,6 @@ export const App: React.FC = () => {
     playSound('skill');
     setGameState((prev) => (prev ? activateTimeWarp(prev) : prev));
   };
-
-  const synergyProgress = useMemo(() => getSynergyProgress(ownedAugments), [ownedAugments]);
 
   return (
     <div
@@ -328,7 +336,7 @@ export const App: React.FC = () => {
             <span>새 런</span>
           </button>
           <button type="button" className="ghost-btn" onClick={handleBackToLanding}>
-            진영 변경
+            초기화
           </button>
         </div>
       </header>
@@ -685,8 +693,17 @@ export const App: React.FC = () => {
         </main>
       )}
 
-      {/* Augment Draft Modal */}
-      {phase === 'augment_draft' && (
+      {/* Pre-draft Boss Intro Modal (shown BEFORE Augment Draft) */}
+      {phase === 'augment_draft' && showBossIntro && (
+        <BossIntroModal
+          stageIndex={stageIndex}
+          isPreDraft
+          onClose={() => setShowBossIntro(false)}
+        />
+      )}
+
+      {/* Augment Draft Modal (shown AFTER Boss Intro) */}
+      {phase === 'augment_draft' && !showBossIntro && (
         <AugmentModal
           stageIndex={stageIndex}
           choices={draftChoices}
@@ -697,7 +714,7 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* Boss Intro / Info Modal */}
+      {/* Mid-battle Boss Info Modal */}
       {phase === 'battle' && showBossIntro && gameState && gameState.status === 'playing' && (
         <BossIntroModal
           stageIndex={stageIndex}
@@ -764,7 +781,7 @@ export const App: React.FC = () => {
                       을(를) 정복했습니다! 새로운 증강을 선택해 다음 레이드로 진격하세요.
                     </p>
                     <button type="button" className="primary-btn" onClick={handleNextStage}>
-                      증강 선택 및 다음 스테이지로
+                      다음 보스 확인 및 증강 선택
                     </button>
                   </>
                 );
@@ -825,7 +842,7 @@ export const App: React.FC = () => {
                     같은 진영으로 새 원정
                   </button>
                   <button type="button" className="ghost-btn" onClick={handleBackToLanding}>
-                    진영 다시 선택
+                    초기화
                   </button>
                 </div>
               </>
@@ -848,7 +865,7 @@ export const App: React.FC = () => {
                     다시 도전하기
                   </button>
                   <button type="button" className="ghost-btn" onClick={handleBackToLanding}>
-                    진영 변경
+                    초기화
                   </button>
                 </div>
               </>

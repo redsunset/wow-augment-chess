@@ -5,12 +5,14 @@ import { BOSSES } from '../game/data';
 interface BossIntroModalProps {
   stageIndex: number;
   isMidBattle?: boolean;
+  isPreDraft?: boolean;
   onClose: () => void;
 }
 
 export const BossIntroModal: React.FC<BossIntroModalProps> = ({
   stageIndex,
   isMidBattle = false,
+  isPreDraft = false,
   onClose,
 }) => {
   const boss = BOSSES[stageIndex];
@@ -80,7 +82,15 @@ export const BossIntroModal: React.FC<BossIntroModalProps> = ({
           }}
           onClick={onClose}
         >
-          {isMidBattle ? '전투로 돌아가기' : boss.isHidden ? '공허에 맞서기!' : '전투 시작!'}
+          {isMidBattle
+            ? '전투로 돌아가기'
+            : isPreDraft
+              ? boss.isHidden
+                ? '최후의 증강 선택하기'
+                : '증강 선택하기'
+              : boss.isHidden
+                ? '공허에 맞서기!'
+                : '전투 시작!'}
         </button>
       </div>
     </div>

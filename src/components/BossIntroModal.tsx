@@ -27,7 +27,9 @@ export const BossIntroModal: React.FC<BossIntroModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="boss-intro-stage" style={{ color: boss.themeColor }}>
-          STAGE {boss.stage} / {BOSSES.length} · {boss.raidZone}
+          {boss.isHidden
+            ? `HIDDEN BOSS · STAGE ${boss.stage} · ${boss.raidZone}`
+            : `STAGE ${boss.stage} / ${BOSSES.length} · ${boss.raidZone}`}
         </div>
 
         <div
@@ -71,12 +73,14 @@ export const BossIntroModal: React.FC<BossIntroModalProps> = ({
           type="button"
           className="primary-btn boss-intro-cta"
           style={{
-            background: `linear-gradient(135deg, ${boss.themeColor}, #7a2614)`,
+            background: boss.isHidden
+              ? `linear-gradient(135deg, ${boss.themeColor}, #4a147a)`
+              : `linear-gradient(135deg, ${boss.themeColor}, #7a2614)`,
             borderColor: `${boss.themeColor}aa`,
           }}
           onClick={onClose}
         >
-          {isMidBattle ? '전투로 돌아가기' : '전투 시작!'}
+          {isMidBattle ? '전투로 돌아가기' : boss.isHidden ? '공허에 맞서기!' : '전투 시작!'}
         </button>
       </div>
     </div>

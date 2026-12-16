@@ -133,7 +133,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
                   isBossMoveFrom ? 'sq-boss-move-from' : '',
                   isBossMoveTo ? 'sq-boss-move-to' : '',
                   moveOpt?.isCapture ? 'sq-capture' : '',
-                  hazard ? 'sq-hazard' : '',
+                  hazard ? (hazard.kind === 'madness' ? 'sq-hazard sq-hazard-void' : 'sq-hazard') : '',
                   isKingDanger ? 'sq-king-danger' : '',
                   isLockedPiece ? 'sq-bonus-lock' : '',
                 ]
@@ -148,8 +148,18 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
                 {row === 7 && <span className="coord-file">{FILES[col]}</span>}
 
                 {hazard && (
-                  <div className="hazard-overlay" title="다음 보스 턴 시작 시 폭발!">
-                    <Flame size={18} className="hazard-icon" />
+                  <div
+                    className="hazard-overlay"
+                    title={
+                      hazard.kind === 'madness'
+                        ? '공허 균열: 다음 보스 턴 시작 시 폭발!'
+                        : '다음 보스 턴 시작 시 폭발!'
+                    }
+                  >
+                    <Flame
+                      size={18}
+                      className={`hazard-icon ${hazard.kind === 'madness' ? 'hazard-icon-void' : ''}`}
+                    />
                   </div>
                 )}
 

@@ -179,4 +179,51 @@ describe('WoW Augment Chess Engine', () => {
     const relicState = createStageState('horde', 0, ['sulfuras', 'warglaives']);
     expect(relicState.playerMovesRemaining).toBe(2);
   });
+
+  it('unlocks Stage 5 hidden boss Yogg-Saron after Deathwing and grants run_victory on Yogg-Saron defeat', () => {
+    // Defeating Deathwing (stageIndex 3) yields stage_victory to unlock Stage 5
+    const dwState = createStageState('horde', 3, []);
+    const dwKing = dwState.pieces.find((p) => p.side === 'boss' && p.type === 'king')!;
+    dwKing.hasShield = false;
+    const dwQueen = dwState.pieces.find((p) => p.side === 'player' && p.type === 'queen')!;
+    dwQueen.row = 1;
+    dwQueen.col = 4;
+    dwState.pieces = dwState.pieces.filter((p) => !(p.row === 1 && p.col === 4 && p.id !== dwQueen.id));
+    const afterDw = applyMove(dwState, dwQueen.id, { row: 0, col: 4 });
+    expect(afterDw.status).toBe('stage_victory');
+
+    // Defeating Yogg-Saron (stageIndex 4) yields run_victory (True Ending)
+    const yoggState = createStageState('horde', 4, []);
+    const yoggKing = yoggState.pieces.find((p) => p.side === 'boss' && p.type === 'king')!;
+    expect(yoggState.bossId).toBe('yogg_saron');
+    expect(yoggKing.hasShield).toBe(true);
+    yoggKing.hasShield = false;
+    const playerQueen = yoggState.pieces.find((p) => p.side === 'player' && p.type === 'queen')!;
+    playerQueen.row = 1;
+    playerQueen.col = 4;
+    yoggState.pieces = yoggState.pieces.filter(
+      (p) => !(p.row === 1 && p.col === 4 && p.id !== playerQueen.id)
+    );
+    const afterYogg = applyMove(yoggState, playerQueen.id, { row: 0, col: 4 });
+    expect(afterYogg.status).toBe('run_victory');
+  });
+
+  it('runs Yogg-Saron 2-square king dash and Turn 2 Whispers of Madness (hazards + freeze)', () => {
+    const state = createStageState('horde', 4, []);
+    const yoggKing = state.pieces.find((p) => p.side === 'boss' && p.type === 'king')!;
+    // Clear (1,4) and (2,4) so Yogg-Saron king can dash 2 squares down
+    state.pieces = state.pieces.filter((p) => !(p.col === 4 && (p.row === 1 || p.row === 2)));
+    const kingMoves = getLegalMoves(state, yoggKing, true);
+    expect(kingMoves.some((m) => m.to.row === 2 && m.to.col === 4)).toBe(true);
+
+    // Advance to Turn 2 boss phase and trigger periodic ability
+    state.turn = 'boss';
+    state.turnNumber = 2;
+    const afterAbility = detonateHazardsAndRunBossEffects(state, null);
+
+    expect(afterAbility.hazards.filter((h) => h.kind === 'madness').length).toBe(2);
+    const playerQueen = afterAbility.pieces.find((p) => p.side === 'player' && p.type === 'queen')!;
+    expect(playerQueen.frozenTurns).toBe(1);
+    expect(getLegalMoves(afterAbility, playerQueen).length).toBe(0);
+  });
 });

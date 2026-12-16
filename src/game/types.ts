@@ -8,7 +8,7 @@ export type Rarity = 'uncommon' | 'rare' | 'epic' | 'legendary';
 
 export type SynergyClassId = 'mage' | 'warrior' | 'paladin' | 'rogue' | 'relic';
 
-export type BossId = 'ragnaros' | 'illidan' | 'lich_king' | 'deathwing';
+export type BossId = 'ragnaros' | 'illidan' | 'lich_king' | 'deathwing' | 'yogg_saron';
 
 export type AugmentId =
   | 'blink'
@@ -52,7 +52,7 @@ export interface Piece {
 export interface TileHazard {
   row: number;
   col: number;
-  kind: 'magma' | 'cataclysm';
+  kind: 'magma' | 'cataclysm' | 'madness';
   turnsRemaining: number;
 }
 
@@ -100,6 +100,7 @@ export interface BossPiecePlacement {
 export interface BossInfo {
   id: BossId;
   stage: number;
+  isHidden?: boolean;
   name: string;
   title: string;
   raidZone: string;

@@ -336,26 +336,44 @@ export const App: React.FC = () => {
               <h3 className="panel-heading">레이드 원정 진행도</h3>
               <div className="stage-list">
                 {BOSSES.map((b, idx) => {
-                  const cleared = idx < stageIndex || (idx === stageIndex && gameState.status === 'run_victory');
+                  const cleared =
+                    idx < stageIndex || (idx === stageIndex && gameState.status === 'run_victory');
                   const active = idx === stageIndex && gameState.status !== 'run_victory';
+                  const isHiddenLocked =
+                    Boolean(b.isHidden) &&
+                    !cleared &&
+                    !active &&
+                    !(idx === stageIndex + 1 && gameState.status === 'stage_victory');
                   return (
                     <div
                       key={b.id}
                       className={`stage-row ${active ? 'stage-active' : ''} ${
                         cleared ? 'stage-cleared' : ''
-                      }`}
+                      } ${isHiddenLocked ? 'stage-hidden-locked' : ''}`}
                     >
                       <span
                         className="stage-dot"
                         style={{
-                          background: cleared ? '#1eff00' : active ? b.themeColor : '#3a4256',
+                          background: cleared
+                            ? '#1eff00'
+                            : active
+                              ? b.themeColor
+                              : isHiddenLocked
+                                ? '#6b3fa0'
+                                : '#3a4256',
                         }}
                       />
                       <span className="stage-label">
-                        {b.stage}. {b.name}
+                        {isHiddenLocked ? `${b.stage}. ??? (히든 보스)` : `${b.stage}. ${b.name}`}
                       </span>
                       <span className="stage-status">
-                        {cleared ? '처치' : active ? '전투 중' : b.raidZone}
+                        {cleared
+                          ? '처치'
+                          : active
+                            ? '전투 중'
+                            : isHiddenLocked
+                              ? '4단계 클리어 해금'
+                              : b.raidZone}
                       </span>
                     </div>
                   );
@@ -633,35 +651,100 @@ export const App: React.FC = () => {
       {/* Stage Victory / Run Victory / Defeat Overlay */}
       {phase === 'battle' && gameState && gameState.status !== 'playing' && (
         <div className="modal-backdrop">
-          <div className="result-modal">
-            {gameState.status === 'stage_victory' && (
-              <>
-                <div className="result-icon victory-icon">
-                  <Trophy size={42} color="#f3d27a" />
-                </div>
-                <h2 className="result-title">보스 격파!</h2>
-                <p className="result-desc">
-                  <strong>{currentBoss.name}</strong>을(를) 물리치고 {currentBoss.raidZone}을(를)
-                  정복했습니다! 새로운 증강을 선택해 다음 레이드로 진격하세요.
-                </p>
-                <button type="button" className="primary-btn" onClick={handleNextStage}>
-                  증강 선택 및 다음 스테이지로
-                </button>
-              </>
-            )}
+          <div
+            className={`result-modal ${
+              gameState.status === 'run_victory'
+                ? 'true-ending-modal'
+                : gameState.status === 'stage_victory' && BOSSES[stageIndex + 1]?.isHidden
+                  ? 'hidden-unlock-modal'
+                  : ''
+            }`}
+          >
+            {gameState.status === 'stage_victory' &&
+              (() => {
+                const nextBoss = BOSSES[stageIndex + 1];
+                const unlocksHidden = Boolean(nextBoss?.isHidden);
+                return unlocksHidden ? (
+                  <>
+                    <div className="result-icon hidden-boss-icon">
+                      <Sparkles size={42} color="#b85dff" />
+                    </div>
+                    <span className="hidden-boss-badge">HIDDEN STAGE UNLOCKED</span>
+                    <h2 className="result-title" style={{ color: '#d6a4ff' }}>
+                      어둠 속의 속삭임!
+                    </h2>
+                    <p className="result-desc">
+                      <strong>{currentBoss.name}</strong>을(를) 쓰러뜨렸지만, 울두아르 깊은 곳에서
+                      고대 신 <strong style={{ color: '#b85dff' }}>{nextBoss.name}</strong>이(가)
+                      깨어났습니다! 최후의 증강을 선택해 히든 보스에 도전하시겠습니까?
+                    </p>
+                    <div className="result-actions">
+                      <button
+                        type="button"
+                        className="primary-btn hidden-boss-cta"
+                        onClick={handleNextStage}
+                      >
+                        히든 보스 [{nextBoss.name}] 도전
+                      </button>
+                      <button
+                        type="button"
+                        className="ghost-btn"
+                        onClick={handleRestartSameFaction}
+                      >
+                        새 원정 시작
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="result-icon victory-icon">
+                      <Trophy size={42} color="#f3d27a" />
+                    </div>
+                    <h2 className="result-title">보스 격파!</h2>
+                    <p className="result-desc">
+                      <strong>{currentBoss.name}</strong>을(를) 물리치고 {currentBoss.raidZone}
+                      을(를) 정복했습니다! 새로운 증강을 선택해 다음 레이드로 진격하세요.
+                    </p>
+                    <button type="button" className="primary-btn" onClick={handleNextStage}>
+                      증강 선택 및 다음 스테이지로
+                    </button>
+                  </>
+                );
+              })()}
 
             {gameState.status === 'run_victory' && (
               <>
-                <div className="result-icon victory-icon">
-                  <Crown size={46} color="#ff9624" />
+                <div className="result-icon true-ending-icon">
+                  <Crown size={46} color="#f3d27a" />
                 </div>
+                <span className="hidden-boss-badge">TRUE ENDING · 고대 신 격파</span>
                 <h2 className="result-title" style={{ color: '#f3d27a' }}>
-                  아제로스 레이드 올클리어!
+                  아제로스의 진정한 구원자!
                 </h2>
                 <p className="result-desc">
-                  {currentFaction.name} 원정대가 라그나로스부터 데스윙까지 모든 레이드 보스를
-                  격파했습니다! ({gameState.turnNumber}턴 만에 최종 보스 처치)
+                  {currentFaction.name} 원정대가 라그나로스부터 히든 보스{' '}
+                  <strong style={{ color: '#b85dff' }}>{currentBoss.name}</strong>까지 모든
+                  레이드를 완벽히 정복했습니다! ({gameState.turnNumber}턴 만에 고대 신 처치)
                 </p>
+                {synergyProgress.some((s) => s.active) && (
+                  <div className="result-aug-summary">
+                    {synergyProgress
+                      .filter((s) => s.active)
+                      .map(({ synergy }) => (
+                        <span
+                          key={synergy.id}
+                          className="summary-chip"
+                          style={{
+                            color: synergy.color,
+                            borderColor: `${synergy.color}99`,
+                            background: `${synergy.color}1a`,
+                          }}
+                        >
+                          ★ {synergy.className} 2세트: {synergy.name}
+                        </span>
+                      ))}
+                  </div>
+                )}
                 <div className="result-aug-summary">
                   {ownedAugments.map((id) => {
                     const aug = AUGMENT_MAP[id];

@@ -422,7 +422,7 @@ export function getLegalMoves(state: GameState, piece: Piece, ignoreTurnLock = f
     case 'king': {
       const canDashTwo =
         (piece.side === 'player' && hasAugment(state, 'warglaives')) ||
-        (piece.side === 'boss' && state.bossId === 'illidan');
+        (piece.side === 'boss' && (state.bossId === 'illidan' || state.bossId === 'yogg_saron'));
       addSliding(allDirs, canDashTwo ? 2 : 1);
       break;
     }
@@ -866,23 +866,18 @@ export function detonateHazardsAndRunBossEffects(
     for (const h of next.hazards) {
       if (h.turnsRemaining <= 1) {
         const victim = getPieceAt(next.pieces, h.row, h.col);
-        addPing(
-          next,
-          h.row,
-          h.col,
-          h.kind === 'magma' ? '용암 분출!' : '대격변 폭발!',
-          '#ff4500'
-        );
+        const hazardPingLabel =
+          h.kind === 'magma' ? '용암 분출!' : h.kind === 'cataclysm' ? '대격변 폭발!' : '공허 폭발!';
+        const hazardPingColor = h.kind === 'madness' ? '#b85dff' : '#ff4500';
+        const hazardLogName =
+          h.kind === 'magma' ? '용암 분출' : h.kind === 'cataclysm' ? '대격변' : '공허 균열';
+        addPing(next, h.row, h.col, hazardPingLabel, hazardPingColor);
         if (victim) {
           if (victim.hasShield) {
             victim.hasShield = false;
-            addLog(next, '화염 폭발을 천상의 보호막으로 막아냈습니다!', 'augment');
+            addLog(next, `${hazardLogName} 폭발을 천상의 보호막으로 막아냈습니다!`, 'augment');
           } else {
-            addLog(
-              next,
-              `${h.kind === 'magma' ? '용암 분출' : '대격변'}에 휘말려 기물이 파괴되었습니다!`,
-              'danger'
-            );
+            addLog(next, `${hazardLogName}에 휘말려 기물이 파괴되었습니다!`, 'danger');
             handlePieceDestroyed(next, victim, 'boss');
           }
         }
@@ -917,9 +912,10 @@ export function detonateHazardsAndRunBossEffects(
   // 4. Periodic Boss Abilities
   const boss = BOSSES[next.stageIndex];
   if (boss.abilityInterval > 0 && next.turnNumber % boss.abilityInterval === 0) {
-    if (boss.id === 'ragnaros' || boss.id === 'deathwing') {
-      const count = boss.id === 'ragnaros' ? 2 : 3;
-      const kind = boss.id === 'ragnaros' ? 'magma' : 'cataclysm';
+    if (boss.id === 'ragnaros' || boss.id === 'deathwing' || boss.id === 'yogg_saron') {
+      const count = boss.id === 'deathwing' ? 3 : 2;
+      const kind =
+        boss.id === 'ragnaros' ? 'magma' : boss.id === 'deathwing' ? 'cataclysm' : 'madness';
       const bossKing = next.pieces.find((p) => p.side === 'boss' && p.type === 'king');
 
       // Prefer squares occupied by player pieces (exciting dodge mechanic!) + nearby squares
@@ -964,6 +960,28 @@ export function detonateHazardsAndRunBossEffects(
         `${boss.name}이(가) ${boss.abilityName}을(를) 예고합니다! (${targets.length}칸 위험 지대)`,
         'boss'
       );
+
+      // Yogg-Saron also whispers Madness to freeze 1 priority non-king player piece for 1 turn
+      if (boss.id === 'yogg_saron') {
+        const priority: PieceType[] = ['queen', 'rook', 'bishop', 'knight', 'pawn'];
+        let victim: Piece | undefined;
+        for (const pieceType of priority) {
+          victim = next.pieces.find(
+            (p) => p.side === 'player' && p.type === pieceType && p.frozenTurns === 0
+          );
+          if (victim) break;
+        }
+        if (victim) {
+          // Set to 2 so startPlayerTurn decrements it to 1 for the upcoming player turn
+          victim.frozenTurns = 2;
+          addLog(
+            next,
+            '요그사론: 광기의 속삭임! 아군 기물 1기가 1턴간 광기에 사로잡혀 움직일 수 없습니다.',
+            'danger'
+          );
+          addPing(next, victim.row, victim.col, '광기!', '#b85dff');
+        }
+      }
     } else if (boss.id === 'lich_king') {
       const bossKing = next.pieces.find((p) => p.side === 'boss' && p.type === 'king');
       const spawn = findNearestEmptySquare(
@@ -1005,7 +1023,9 @@ export function rollAugmentChoices(owned: AugmentId[], stageIndex: number): Augm
       ? { uncommon: 20, rare: 40, epic: 28, legendary: 12 }
       : stageIndex === 2
       ? { uncommon: 10, rare: 25, epic: 40, legendary: 25 }
-      : { uncommon: 5, rare: 20, epic: 40, legendary: 35 };
+      : stageIndex === 3
+      ? { uncommon: 5, rare: 20, epic: 40, legendary: 35 }
+      : { uncommon: 0, rare: 15, epic: 40, legendary: 45 };
 
   const picked: AugmentId[] = [];
   const candidates = [...pool];

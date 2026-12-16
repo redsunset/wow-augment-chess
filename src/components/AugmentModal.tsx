@@ -35,7 +35,9 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
             <span>
               {stageIndex === 0
                 ? '원정 출정 전 첫 번째 증강 선택'
-                : `스테이지 ${stageIndex} 클리어 보상 · 증강 선택`}
+                : nextBoss.isHidden
+                  ? '히든 보스 출현 · 최후의 증강 선택'
+                  : `스테이지 ${stageIndex} 클리어 보상 · 증강 선택`}
             </span>
           </div>
           <h2 className="augment-modal-title">전장에 새길 힘을 선택하세요</h2>

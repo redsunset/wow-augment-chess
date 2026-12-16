@@ -196,6 +196,38 @@ export const BOSSES: BossInfo[] = [
       { type: 'pawn', row: 1, col: 6 },
     ],
   },
+  {
+    id: 'yogg_saron',
+    stage: 5,
+    isHidden: true,
+    name: '요그사론',
+    title: '죽음의 신 · 히든 보스',
+    raidZone: '울두아르',
+    quote: '나는 깨어 있는 꿈이며... 네 악몽 속 괴물이다!',
+    themeColor: '#b85dff',
+    themeGlow: 'rgba(184, 93, 255, 0.30)',
+    abilityName: '광기의 속삭임',
+    abilityDescription:
+      '매 2턴마다 전장 2곳에 공허 균열을 예고하고, 아군 비-킹 기물 1기를 1턴간 광기(빙결)에 빠뜨립니다. 요그사론은 2칸 돌진과 공허 보호막을 지닙니다.',
+    abilityInterval: 2,
+    pieces: [
+      { type: 'king', row: 0, col: 4, hasShield: true },
+      { type: 'queen', row: 0, col: 3, hasShield: true },
+      { type: 'rook', row: 0, col: 0, hasShield: true },
+      { type: 'rook', row: 0, col: 7, hasShield: true },
+      { type: 'bishop', row: 0, col: 2 },
+      { type: 'bishop', row: 0, col: 5 },
+      { type: 'knight', row: 0, col: 1 },
+      { type: 'knight', row: 0, col: 6 },
+      { type: 'pawn', row: 1, col: 0 },
+      { type: 'pawn', row: 1, col: 1 },
+      { type: 'pawn', row: 1, col: 2 },
+      { type: 'pawn', row: 1, col: 3 },
+      { type: 'pawn', row: 1, col: 4 },
+      { type: 'pawn', row: 1, col: 5 },
+      { type: 'pawn', row: 1, col: 6 },
+    ],
+  },
 ];
 
 export const AUGMENTS: AugmentInfo[] = [

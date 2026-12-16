@@ -87,3 +87,21 @@
 
 ### 다음 할 일
 - Phase 2 다음 항목([docs/ROADMAP.md](./ROADMAP.md)): **5단계 히든 보스 추가** → **신화+(Mythic+) 난이도 확장** → **증강 플러그인 아키텍처 리팩토링**.
+
+---
+
+## 2026-12-16 (6차) — 5단계 히든 보스(요그사론) 추가
+
+### 결론
+- **5단계 히든 보스 `요그사론` (울두아르) 구현**: 4단계 데스윙 격파 시 해금되는 공허 테마(`#b85dff`) 히든 스테이지 및 진 엔딩 연출 추가.
+- **고유 보스 기믹 (`광기의 속삭임`)**: 상시 2칸 돌진 + 공허 보호막 보유, 매 2턴마다 보라색 공허 균열(`madness`) 2곳 예고 및 우선 아군 비-킹 기물 1기를 1턴간 광기(빙결) 상태로 봉쇄.
+- **UI & 연출**: 레이드 진행도 목록에서 4단계 클리어 전까지 `??? (히든 보스)`로 마스킹, 데스윙 격파 시 히든 보스 해금 모달, 요그사론 격파 시 활성 시너지·증강이 포함된 진 엔딩(`TRUE ENDING`) 모달 구현.
+- **검증**: 히든 보스 해금·기믹 단위 테스트 2건 추가 후 `npm test`(14/14) 및 `npm run build` 통과.
+
+### 주요 변경 파일
+- `src/game/types.ts`, `src/game/data.ts`, `src/game/engine.ts`, `src/game/engine.test.ts`
+- `src/components/ChessBoard.tsx`, `src/components/BossIntroModal.tsx`, `src/components/AugmentModal.tsx`, `src/App.tsx`, `src/styles.css`
+- `docs/ROADMAP.md`, `docs/WORKLOG.md`
+
+### 다음 할 일
+- Phase 2 다음 항목([docs/ROADMAP.md](./ROADMAP.md)): **신화+(Mythic+) 난이도 확장** → **증강 플러그인 아키텍처 리팩토링**.

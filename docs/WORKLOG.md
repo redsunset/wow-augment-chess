@@ -164,3 +164,22 @@
 
 ### 다음 할 일
 - Phase 3 로드맵([docs/ROADMAP.md](./ROADMAP.md)) 진입: **증강 도감 & 전적 대시보드** → **일일 레이드 (Daily Seed)**.
+
+---
+
+## 2026-12-17 (10차) — 증강 도감·전적 대시보드 & 일일 레이드 구현 (Phase 3 완료)
+
+### 결론
+- **증강 도감 & 전적 대시보드 (`CodexModal.tsx`, `storage.ts`)**: `MetaProgress`를 확장해 발견한 증강 목록(`discoveredAugments`), 진영별 출정·클리어·진 엔딩·최단 턴 기록, 누적 처치 보스 수를 `localStorage`에 영속 저장하고, 등급·발견 필터 및 미발견 마스킹(`???`)을 지원하는 도감/전적 모달 구현.
+- **일일 레이드 Daily Seed (`daily.ts`, `engine.ts`)**: 날짜(`YYYY-MM-DD`) 기반 결정적 Mulberry32 PRNG를 도입해 매일 고정된 진영·시작 증강·어픽스·증강 드래프트·보스 위험 지대 조건을 제공하고, 일일 클리어 기록 저장 및 결과 요약 클립보드 복사 기능 구현.
+- **Phase 3 완료**: [docs/ROADMAP.md](./ROADMAP.md)의 장기 로드맵(Phase 3) 2개 항목 모두 구현 완료.
+- **검증**: `storage.test.ts`(2건), `daily.test.ts`(3건) 단위 테스트 추가 후 `npm test`(24/24) 및 `npm run build` 통과.
+
+### 주요 변경 파일
+- `src/game/daily.ts`, `src/game/daily.test.ts`, `src/game/storage.ts`, `src/game/storage.test.ts` (신규/확장)
+- `src/game/types.ts`, `src/game/engine.ts`
+- `src/components/CodexModal.tsx` (신규), `src/components/FactionSelect.tsx`, `src/App.tsx`, `src/styles.css`
+- `docs/ROADMAP.md`, `docs/WORKLOG.md`
+
+### 다음 할 일
+- GitHub Pages 배포 반영 확인 및 플레이 테스트 기반 밸런스·UX 폴리싱.

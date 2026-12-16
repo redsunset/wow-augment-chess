@@ -1,32 +1,59 @@
 import React from 'react';
-import { Shield, Swords, Flame, Crown, Lock, Skull } from 'lucide-react';
 import {
+  Shield,
+  Swords,
+  Flame,
+  Crown,
+  Lock,
+  Skull,
+  BookOpen,
+  BarChart3,
+  CalendarDays,
+  CheckCircle2,
+  Sparkles,
+} from 'lucide-react';
+import {
+  AUGMENT_MAP,
+  AUGMENTS,
   BOSSES,
   FACTIONS,
   getAffixesForMythicLevel,
   MAX_MYTHIC_LEVEL,
   MYTHIC_AFFIX_MAP,
+  RARITY_META,
 } from '../game/data';
+import { DailyChallengeConfig } from '../game/daily';
 import { MetaProgress } from '../game/storage';
 import { FactionId } from '../game/types';
 
 interface FactionSelectProps {
   meta: MetaProgress;
   selectedMythicLevel: number;
+  dailyChallenge: DailyChallengeConfig;
   onSelectMythicLevel: (level: number) => void;
   onSelectFaction: (faction: FactionId) => void;
+  onStartDailyRaid: () => void;
+  onOpenCodex: (tab?: 'stats' | 'codex') => void;
 }
 
 export const FactionSelect: React.FC<FactionSelectProps> = ({
   meta,
   selectedMythicLevel,
+  dailyChallenge,
   onSelectMythicLevel,
   onSelectFaction,
+  onStartDailyRaid,
+  onOpenCodex,
 }) => {
   const maxSelectableMythic = meta.mythicUnlocked
     ? Math.min(MAX_MYTHIC_LEVEL, meta.highestMythicCleared + 1)
     : 0;
   const activeAffixes = getAffixesForMythicLevel(selectedMythicLevel);
+  const discoveredCount = meta.discoveredAugments.length;
+  const totalClears = meta.stats.alliance.clears + meta.stats.horde.clears;
+  const dailyFaction = FACTIONS[dailyChallenge.faction];
+  const dailyStarterAug = AUGMENT_MAP[dailyChallenge.starterAugment];
+  const dailyRecord = meta.dailyRecords[dailyChallenge.dateKey];
 
   return (
     <div className="landing-screen">
@@ -57,6 +84,94 @@ export const FactionSelect: React.FC<FactionSelectProps> = ({
               </div>
             );
           })}
+        </div>
+
+        <div className="landing-meta-actions">
+          <button
+            type="button"
+            className="meta-action-btn"
+            onClick={() => onOpenCodex('stats')}
+          >
+            <BarChart3 size={15} color="#f3d27a" />
+            <span>전적 대시보드</span>
+            <span className="meta-action-pill">클리어 {totalClears}회</span>
+          </button>
+          <button
+            type="button"
+            className="meta-action-btn"
+            onClick={() => onOpenCodex('codex')}
+          >
+            <BookOpen size={15} color="#3ec5ff" />
+            <span>증강 도감</span>
+            <span className="meta-action-pill">
+              {discoveredCount}/{AUGMENTS.length}
+            </span>
+          </button>
+        </div>
+
+        {/* Daily Raid (Daily Seed) Panel */}
+        <div className="daily-raid-panel" role="region" aria-label="일일 레이드">
+          <div className="daily-raid-head">
+            <div className="daily-raid-title-wrap">
+              <CalendarDays size={16} color="#3ec5ff" />
+              <span className="daily-raid-title">일일 레이드 (Daily Seed)</span>
+              <span className="daily-seed-badge">{dailyChallenge.seedLabel}</span>
+              {dailyRecord?.cleared && (
+                <span className="daily-cleared-badge">
+                  <CheckCircle2 size={12} /> 오늘 클리어
+                  {dailyRecord.bestTurns ? ` · ${dailyRecord.bestTurns}턴` : ''}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              className="daily-raid-cta"
+              onClick={onStartDailyRaid}
+            >
+              {dailyRecord?.cleared ? '오늘 시드 재도전' : '일일 레이드 출정'}
+            </button>
+          </div>
+
+          <div className="daily-raid-details">
+            <span
+              className="daily-chip"
+              style={{
+                borderColor: `${dailyFaction.color}88`,
+                color: dailyFaction.accentColor,
+              }}
+            >
+              고정 진영: <strong>{dailyFaction.name}</strong>
+            </span>
+            {dailyStarterAug && (
+              <span
+                className="daily-chip"
+                style={{
+                  borderColor: RARITY_META[dailyStarterAug.rarity].border,
+                  color: RARITY_META[dailyStarterAug.rarity].color,
+                }}
+              >
+                <Sparkles size={12} /> 시작 증강: <strong>{dailyStarterAug.name}</strong>
+              </span>
+            )}
+            {dailyChallenge.affixes.map((affixId) => {
+              const affix = MYTHIC_AFFIX_MAP[affixId];
+              return (
+                <span
+                  key={affix.id}
+                  className="daily-chip"
+                  style={{
+                    borderColor: `${affix.color}88`,
+                    color: affix.color,
+                  }}
+                >
+                  어픽스: <strong>{affix.name}</strong>
+                </span>
+              );
+            })}
+          </div>
+          <p className="daily-raid-note">
+            날짜 시드 기반으로 매일 동일한 증강 드래프트와 보스 패턴 조건에 도전합니다.
+          </p>
         </div>
 
         {/* Difficulty / Mythic+ Keystone Selector */}

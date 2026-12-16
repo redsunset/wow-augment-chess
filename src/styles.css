@@ -1941,3 +1941,539 @@ button {
   font-size: 11.5px;
   color: #cfd8ec;
 }
+
+
+/* Codex & Stats Dashboard */
+.landing-meta-actions {
+  margin: 16px auto 0;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.meta-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #e6ecf8;
+  background: rgba(16, 21, 34, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.meta-action-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(243, 210, 122, 0.55);
+  background: rgba(24, 31, 49, 0.95);
+}
+
+.meta-action-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f3d27a;
+}
+
+.codex-modal {
+  width: min(880px, 96vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #131927 0%, #0d111b 100%);
+  border: 1px solid rgba(243, 210, 122, 0.32);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+}
+
+.codex-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.codex-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.codex-modal-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #f5f7fc;
+  margin: 0;
+}
+
+.codex-modal-sub {
+  font-size: 12px;
+  color: #9ba8c2;
+  margin: 2px 0 0;
+}
+
+.codex-close-btn {
+  padding: 6px 8px;
+}
+
+.codex-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 10px;
+}
+
+.codex-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #9ba8c2;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid transparent;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.codex-tab-btn:hover {
+  color: #eef2fa;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.codex-tab-active {
+  color: #f3d27a;
+  background: rgba(243, 210, 122, 0.14);
+  border-color: rgba(243, 210, 122, 0.45);
+}
+
+.codex-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.stats-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.stat-tile-label {
+  font-size: 11.5px;
+  color: #9ba8c2;
+}
+
+.stat-tile-value {
+  font-size: 22px;
+  font-weight: 800;
+  color: #f3f6fc;
+  line-height: 1.2;
+}
+
+.stat-tile-sub {
+  font-size: 11px;
+  color: #7f8ca8;
+}
+
+.faction-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.faction-stat-card {
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.faction-stat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.faction-stat-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.faction-stat-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: #f3f6fc;
+}
+
+.faction-stat-sub {
+  font-size: 11.5px;
+  color: #9ba8c2;
+}
+
+.faction-stat-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.faction-stat-metrics > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(9, 12, 18, 0.55);
+}
+
+.faction-stat-metrics span {
+  font-size: 10.5px;
+  color: #8a97b3;
+}
+
+.faction-stat-metrics strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13.5px;
+  color: #eef2fa;
+}
+
+.codex-rarity-progress-card {
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.codex-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: #d4ddf0;
+}
+
+.codex-progress-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.codex-progress-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.codex-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3ec5ff, #f3d27a);
+  transition: width 0.25s ease;
+}
+
+.codex-rarity-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.codex-rarity-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid;
+}
+
+.codex-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.codex-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.codex-filter-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #a9b6cf;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.codex-filter-pill.active {
+  color: #f3d27a;
+  border-color: rgba(243, 210, 122, 0.55);
+  background: rgba(243, 210, 122, 0.14);
+}
+
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.codex-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.codex-card-locked {
+  opacity: 0.7;
+  border-style: dashed;
+  background: rgba(14, 18, 28, 0.72);
+}
+
+.codex-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.codex-card-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.codex-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.codex-card-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.codex-card-name {
+  font-size: 14px;
+  font-weight: 800;
+  margin: 0;
+}
+
+.codex-card-desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #cfd8ec;
+  margin: 0;
+}
+
+.codex-card-tag {
+  align-self: flex-start;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(9, 12, 18, 0.65);
+  color: #c8d3e8;
+}
+
+.codex-empty {
+  padding: 36px 16px;
+  text-align: center;
+  color: #8c99b5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 780px) {
+  .codex-modal {
+    padding: 14px;
+    max-height: 90vh;
+  }
+
+  .stats-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .faction-stats-grid,
+  .codex-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .faction-stat-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+/* Daily Raid (Daily Seed) */
+.daily-raid-panel {
+  margin: 16px auto 0;
+  max-width: 720px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(20, 34, 58, 0.92), rgba(14, 21, 36, 0.94));
+  border: 1px solid rgba(62, 197, 255, 0.36);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+.daily-raid-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.daily-raid-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.daily-raid-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #eef5ff;
+}
+
+.daily-seed-badge {
+  font-size: 11px;
+  font-weight: 800;
+  color: #3ec5ff;
+  background: rgba(62, 197, 255, 0.14);
+  border: 1px solid rgba(62, 197, 255, 0.45);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.daily-cleared-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #7ee39b;
+  background: rgba(54, 217, 106, 0.14);
+  border: 1px solid rgba(54, 217, 106, 0.45);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.daily-raid-cta {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #071220;
+  background: linear-gradient(135deg, #52d1ff, #3b9eff);
+  border: none;
+  box-shadow: 0 4px 14px rgba(62, 197, 255, 0.3);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.daily-raid-cta:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.daily-raid-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.daily-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(9, 13, 22, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.daily-raid-note {
+  margin: 0;
+  font-size: 11.5px;
+  color: #9fb2d4;
+}
+
+.daily-top-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #6ad7ff;
+  background: rgba(62, 197, 255, 0.16);
+  border: 1px solid rgba(62, 197, 255, 0.5);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.daily-share-btn {
+  border-color: rgba(62, 197, 255, 0.5) !important;
+  color: #7ad8ff !important;
+}

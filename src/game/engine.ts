@@ -2,6 +2,7 @@ import {
   AugmentHookHelpers,
   getOwnedAugmentPlugins,
 } from './augmentRegistry';
+import { createSeededRng, getDailyBattleSeed } from './daily';
 import {
   AUGMENT_MAP,
   AUGMENTS,
@@ -162,10 +163,16 @@ export function createStageState(
   faction: FactionId,
   stageIndex: number,
   augments: AugmentId[],
-  mythicLevel = 0
+  mythicLevel = 0,
+  options?: {
+    dailyDateKey?: string;
+    customAffixes?: MythicAffixId[];
+  }
 ): GameState {
   const boss = BOSSES[stageIndex];
-  const affixes = getAffixesForMythicLevel(mythicLevel);
+  const affixes = options?.customAffixes
+    ? [...options.customAffixes]
+    : getAffixesForMythicLevel(mythicLevel);
   const pieces: Piece[] = [];
   let uid = 1;
 
@@ -228,6 +235,7 @@ export function createStageState(
     faction,
     mythicLevel,
     affixes,
+    dailyDateKey: options?.dailyDateKey,
     pieces,
     hazards: [],
     turn: 'player',
@@ -830,8 +838,16 @@ export function detonateHazardsAndRunBossEffects(
       const chosenKeys = new Set<string>();
       const targets: Coord[] = [];
 
-      // Shuffle player tiles
-      const shuffled = [...playerTiles].sort(() => Math.random() - 0.5);
+      const rng = next.dailyDateKey
+        ? createSeededRng(getDailyBattleSeed(next.dailyDateKey, next.stageIndex, next.turnNumber))
+        : Math.random;
+
+      // Shuffle player tiles (Fisher-Yates for deterministic daily seeds)
+      const shuffled = [...playerTiles];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
       for (const t of shuffled) {
         if (targets.length >= count) break;
         const key = `${t.row},${t.col}`;
@@ -845,8 +861,8 @@ export function detonateHazardsAndRunBossEffects(
       let guard = 0;
       while (targets.length < count && guard < 40) {
         guard++;
-        const r = 2 + Math.floor(Math.random() * 5);
-        const c = Math.floor(Math.random() * BOARD_SIZE);
+        const r = 2 + Math.floor(rng() * 5);
+        const c = Math.floor(rng() * BOARD_SIZE);
         const key = `${r},${c}`;
         if (bossKing && bossKing.row === r && bossKing.col === c) continue;
         if (!chosenKeys.has(key)) {
@@ -913,11 +929,17 @@ export function detonateHazardsAndRunBossEffects(
 
   // 4b. Mythic+ Affix Periodic Effects
   if (hasAffix(next, 'volcanic') && next.turnNumber % 2 === 0) {
+    const volcanicRng = next.dailyDateKey
+      ? createSeededRng(
+          `${getDailyBattleSeed(next.dailyDateKey, next.stageIndex, next.turnNumber)}:volcanic`
+        )
+      : Math.random;
     const occupiedHazardKeys = new Set(next.hazards.map((h) => `${h.row},${h.col}`));
-    const candidates = next.pieces
-      .filter((p) => p.side === 'player' && !occupiedHazardKeys.has(`${p.row},${p.col}`))
-      .sort(() => Math.random() - 0.5);
-    const chosen = candidates[0];
+    const candidates = next.pieces.filter(
+      (p) => p.side === 'player' && !occupiedHazardKeys.has(`${p.row},${p.col}`)
+    );
+    const chosen =
+      candidates.length > 0 ? candidates[Math.floor(volcanicRng() * candidates.length)] : undefined;
     if (chosen) {
       next.hazards.push({ row: chosen.row, col: chosen.col, kind: 'magma', turnsRemaining: 1 });
       addLog(next, '[화산 어픽스] 아군 발밑에 용암 분출이 예고되었습니다!', 'danger');
@@ -956,7 +978,8 @@ export function detonateHazardsAndRunBossEffects(
 export function rollAugmentChoices(
   owned: AugmentId[],
   stageIndex: number,
-  mythicLevel = 0
+  mythicLevel = 0,
+  rng: () => number = Math.random
 ): AugmentId[] {
   const pool = AUGMENTS.filter((a) => !owned.includes(a.id));
   if (pool.length <= 3) return pool.map((a) => a.id);
@@ -987,7 +1010,7 @@ export function rollAugmentChoices(
 
   while (picked.length < 3 && candidates.length > 0) {
     const totalWeight = candidates.reduce((sum, item) => sum + weights[item.rarity], 0);
-    let r = Math.random() * totalWeight;
+    let r = rng() * totalWeight;
     let chosenIdx = 0;
     for (let i = 0; i < candidates.length; i++) {
       r -= weights[candidates[i].rarity];

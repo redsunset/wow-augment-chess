@@ -1,7 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
+  CalendarDays,
+  Check,
   Clock,
+  Copy,
   Crown,
   Flame,
   RotateCcw,
@@ -17,6 +21,7 @@ import { AugmentIcon } from './components/AugmentIcon';
 import { AugmentModal } from './components/AugmentModal';
 import { BossIntroModal } from './components/BossIntroModal';
 import { ChessBoard } from './components/ChessBoard';
+import { CodexModal } from './components/CodexModal';
 import { FactionSelect } from './components/FactionSelect';
 import { chooseBossMove } from './game/ai';
 import { AUGMENT_MAP, BOSSES, FACTIONS, MYTHIC_AFFIX_MAP, RARITY_META } from './game/data';
@@ -34,10 +39,23 @@ import {
   rollAugmentChoices,
 } from './game/engine';
 import {
+  buildDailyShareSummary,
+  createSeededRng,
+  getDailyChallenge,
+  getDailyDraftSeed,
+  getTodayDateKey,
+} from './game/daily';
+import {
   clearSavedRun,
   loadMetaProgress,
   loadRun,
   MetaProgress,
+  recordBossDefeat,
+  recordDailyAttempt,
+  recordDailyClear,
+  recordDiscoveredAugments,
+  recordRunClear,
+  recordRunStart,
   saveMetaProgress,
   saveRun,
 } from './game/storage';
@@ -53,7 +71,30 @@ export const App: React.FC = () => {
   const [faction, setFaction] = useState<FactionId>(initialSave?.faction ?? 'alliance');
   const [stageIndex, setStageIndex] = useState<number>(initialSave?.stageIndex ?? 0);
   const [mythicLevel, setMythicLevel] = useState<number>(initialSave?.mythicLevel ?? 0);
-  const [meta, setMeta] = useState<MetaProgress>(() => loadMetaProgress());
+  const [dailyDateKey, setDailyDateKey] = useState<string | null>(
+    initialSave?.dailyDateKey ?? null
+  );
+  const [draftRerollCount, setDraftRerollCount] = useState<number>(
+    initialSave?.draftRerollCount ?? 0
+  );
+  const [runTurnsSoFar, setRunTurnsSoFar] = useState<number>(initialSave?.runTurnsSoFar ?? 0);
+  const [copiedDailySummary, setCopiedDailySummary] = useState<boolean>(false);
+  const todayDailyChallenge = useMemo(() => getDailyChallenge(getTodayDateKey()), []);
+  const activeDailyChallenge = useMemo(
+    () => (dailyDateKey ? getDailyChallenge(dailyDateKey) : null),
+    [dailyDateKey]
+  );
+  const [meta, setMeta] = useState<MetaProgress>(() => {
+    const loaded = loadMetaProgress();
+    if (initialSave?.ownedAugments?.length) {
+      const synced = recordDiscoveredAugments(loaded, initialSave.ownedAugments);
+      if (synced !== loaded) {
+        saveMetaProgress(synced);
+      }
+      return synced;
+    }
+    return loaded;
+  });
   const [ownedAugments, setOwnedAugments] = useState<AugmentId[]>(
     initialSave?.ownedAugments ?? []
   );
@@ -64,30 +105,72 @@ export const App: React.FC = () => {
   const [hoveredPiece, setHoveredPiece] = useState<Piece | null>(null);
   const [showBossIntro, setShowBossIntro] = useState<boolean>(false);
   const [bossIntroOpenedMidBattle, setBossIntroOpenedMidBattle] = useState<boolean>(false);
+  const [showCodexModal, setShowCodexModal] = useState<boolean>(false);
+  const [codexInitialTab, setCodexInitialTab] = useState<'stats' | 'codex'>('stats');
   const [muted, setMutedState] = useState<boolean>(() => getMuted());
 
-  // Unlock Mythic+ when clearing Stage 4 (Deathwing) or Stage 5 (Yogg-Saron)
+  const runSessionRef = useRef<number>(1);
+  const recordedStageOutcomeRef = useRef<string | null>(null);
+  const runClearCountedRef = useRef<boolean>(false);
+
+  const updateMeta = (updater: (prev: MetaProgress) => MetaProgress) => {
+    setMeta((prev) => {
+      const next = updater(prev);
+      if (next !== prev) {
+        saveMetaProgress(next);
+      }
+      return next;
+    });
+  };
+
+  const handleOpenCodex = (tab: 'stats' | 'codex' = 'stats') => {
+    setCodexInitialTab(tab);
+    setShowCodexModal(true);
+  };
+
+  // Record boss defeats, Mythic+ unlocks, and run clear stats once per stage victory
   useEffect(() => {
     if (!gameState) return;
-    const clearedRaid =
-      gameState.status === 'run_victory' ||
-      (gameState.status === 'stage_victory' && stageIndex >= 3);
-    if (!clearedRaid) return;
+    if (gameState.status !== 'stage_victory' && gameState.status !== 'run_victory') return;
 
-    setMeta((prev) => {
-      const nextHighest =
-        mythicLevel > 0 ? Math.max(prev.highestMythicCleared, mythicLevel) : prev.highestMythicCleared;
-      if (prev.mythicUnlocked && prev.highestMythicCleared === nextHighest) {
-        return prev;
+    const outcomeKey = `${runSessionRef.current}:${stageIndex}:${gameState.status}`;
+    if (recordedStageOutcomeRef.current === outcomeKey) return;
+    recordedStageOutcomeRef.current = outcomeKey;
+
+    const totalRunTurns = runTurnsSoFar + gameState.turnNumber;
+    const isTrueEnding = gameState.status === 'run_victory';
+    const clearedRaid = isTrueEnding || (gameState.status === 'stage_victory' && stageIndex >= 3);
+
+    updateMeta((prev) => {
+      let next = recordBossDefeat(prev);
+      if (clearedRaid) {
+        next = recordRunClear(next, {
+          faction,
+          mythicLevel,
+          totalTurns: totalRunTurns,
+          isTrueEnding,
+          alreadyCountedClear: runClearCountedRef.current,
+        });
+        if (dailyDateKey) {
+          next = recordDailyClear(next, {
+            dateKey: dailyDateKey,
+            totalTurns: totalRunTurns,
+            isTrueEnding,
+          });
+        }
+        runClearCountedRef.current = true;
       }
-      const updated: MetaProgress = {
-        mythicUnlocked: true,
-        highestMythicCleared: nextHighest,
-      };
-      saveMetaProgress(updated);
-      return updated;
+      return next;
     });
-  }, [gameState?.status, stageIndex, mythicLevel]);
+  }, [
+    gameState?.status,
+    gameState?.turnNumber,
+    stageIndex,
+    mythicLevel,
+    faction,
+    runTurnsSoFar,
+    dailyDateKey,
+  ]);
 
   const handleToggleMute = () => {
     const nextMuted = !muted;
@@ -118,17 +201,40 @@ export const App: React.FC = () => {
       faction,
       stageIndex,
       mythicLevel,
+      dailyDateKey,
+      draftRerollCount,
+      runTurnsSoFar,
       ownedAugments,
       draftChoices,
       rerollsLeft,
       gameState,
     });
-  }, [phase, faction, stageIndex, mythicLevel, ownedAugments, draftChoices, rerollsLeft, gameState]);
+  }, [
+    phase,
+    faction,
+    stageIndex,
+    mythicLevel,
+    dailyDateKey,
+    draftRerollCount,
+    runTurnsSoFar,
+    ownedAugments,
+    draftChoices,
+    rerollsLeft,
+    gameState,
+  ]);
 
-  // Start a new run with chosen faction -> Boss Info first, then Augment Draft
+  // Start a new standard run with chosen faction -> Boss Info first, then Augment Draft
   const handleSelectFaction = (chosen: FactionId) => {
+    runSessionRef.current += 1;
+    recordedStageOutcomeRef.current = null;
+    runClearCountedRef.current = false;
+    setCopiedDailySummary(false);
+    updateMeta((prev) => recordRunStart(prev, chosen));
+    setDailyDateKey(null);
+    setDraftRerollCount(0);
     setFaction(chosen);
     setStageIndex(0);
+    setRunTurnsSoFar(0);
     setOwnedAugments([]);
     setDraftChoices(rollAugmentChoices([], 0, mythicLevel));
     setRerollsLeft(mythicLevel > 0 ? 2 : 1);
@@ -139,17 +245,66 @@ export const App: React.FC = () => {
     setPhase('augment_draft');
   };
 
+  // Start today's Daily Raid (Daily Seed)
+  const handleStartDailyRaid = () => {
+    const config = todayDailyChallenge;
+    runSessionRef.current += 1;
+    recordedStageOutcomeRef.current = null;
+    runClearCountedRef.current = false;
+    setCopiedDailySummary(false);
+    updateMeta((prev) => {
+      let next = recordRunStart(prev, config.faction);
+      next = recordDailyAttempt(next, config.dateKey);
+      next = recordDiscoveredAugments(next, [config.starterAugment]);
+      return next;
+    });
+    const starterOwned: AugmentId[] = [config.starterAugment];
+    const seededRng = createSeededRng(getDailyDraftSeed(config.dateKey, 0, 0));
+    setDailyDateKey(config.dateKey);
+    setDraftRerollCount(0);
+    setMythicLevel(0);
+    setFaction(config.faction);
+    setStageIndex(0);
+    setRunTurnsSoFar(0);
+    setOwnedAugments(starterOwned);
+    setDraftChoices(rollAugmentChoices(starterOwned, 0, config.affixes.length, seededRng));
+    setRerollsLeft(config.rerollsPerStage);
+    setGameState(null);
+    setSelectedPieceId(null);
+    setBossIntroOpenedMidBattle(false);
+    setShowBossIntro(true);
+    setPhase('augment_draft');
+  };
+
   const handleRerollAugments = () => {
     if (rerollsLeft <= 0) return;
-    setDraftChoices(rollAugmentChoices(ownedAugments, stageIndex, mythicLevel));
+    const nextRerollCount = draftRerollCount + 1;
+    setDraftRerollCount(nextRerollCount);
+    if (dailyDateKey && activeDailyChallenge) {
+      const seededRng = createSeededRng(
+        getDailyDraftSeed(dailyDateKey, stageIndex, nextRerollCount)
+      );
+      setDraftChoices(
+        rollAugmentChoices(ownedAugments, stageIndex, activeDailyChallenge.affixes.length, seededRng)
+      );
+    } else {
+      setDraftChoices(rollAugmentChoices(ownedAugments, stageIndex, mythicLevel));
+    }
     setRerollsLeft((r) => r - 1);
   };
 
   const handleChooseAugment = (augId: AugmentId) => {
     playSound('skill');
+    updateMeta((prev) => recordDiscoveredAugments(prev, [augId]));
     const nextAugments = [...ownedAugments, augId];
     setOwnedAugments(nextAugments);
-    const initial = createStageState(faction, stageIndex, nextAugments, mythicLevel);
+    const initial =
+      dailyDateKey && activeDailyChallenge
+        ? createStageState(faction, stageIndex, nextAugments, 0, {
+            dailyDateKey,
+            customAffixes: activeDailyChallenge.affixes,
+          })
+        : createStageState(faction, stageIndex, nextAugments, mythicLevel);
     setGameState(initial);
     setSelectedPieceId(null);
     setBossIntroOpenedMidBattle(false);
@@ -158,10 +313,21 @@ export const App: React.FC = () => {
   };
 
   const handleNextStage = () => {
+    const completedStageTurns = gameState?.turnNumber ?? 0;
     const nextStage = stageIndex + 1;
+    setRunTurnsSoFar((prev) => prev + completedStageTurns);
     setStageIndex(nextStage);
-    setDraftChoices(rollAugmentChoices(ownedAugments, nextStage, mythicLevel));
-    setRerollsLeft(mythicLevel > 0 ? 2 : 1);
+    setDraftRerollCount(0);
+    if (dailyDateKey && activeDailyChallenge) {
+      const seededRng = createSeededRng(getDailyDraftSeed(dailyDateKey, nextStage, 0));
+      setDraftChoices(
+        rollAugmentChoices(ownedAugments, nextStage, activeDailyChallenge.affixes.length, seededRng)
+      );
+      setRerollsLeft(activeDailyChallenge.rerollsPerStage);
+    } else {
+      setDraftChoices(rollAugmentChoices(ownedAugments, nextStage, mythicLevel));
+      setRerollsLeft(mythicLevel > 0 ? 2 : 1);
+    }
     setSelectedPieceId(null);
     setBossIntroOpenedMidBattle(false);
     setShowBossIntro(true);
@@ -169,7 +335,33 @@ export const App: React.FC = () => {
   };
 
   const handleRestartSameFaction = () => {
+    if (dailyDateKey) {
+      handleStartDailyRaid();
+      return;
+    }
     handleSelectFaction(faction);
+  };
+
+  const handleCopyDailySummary = () => {
+    if (!dailyDateKey || !gameState) return;
+    const totalTurns = runTurnsSoFar + gameState.turnNumber;
+    const clearedStage =
+      gameState.status === 'run_victory' || gameState.status === 'stage_victory'
+        ? stageIndex + 1
+        : stageIndex;
+    const summary = buildDailyShareSummary({
+      dateKey: dailyDateKey,
+      factionName: FACTIONS[faction].name,
+      clearedStage,
+      totalStages: BOSSES.length,
+      totalTurns,
+      isTrueEnding: gameState.status === 'run_victory',
+      affixNames: gameState.affixes.map((id) => MYTHIC_AFFIX_MAP[id].name),
+    });
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(summary).catch(() => {});
+    }
+    setCopiedDailySummary(true);
   };
 
   const handleBackToLanding = () => {
@@ -261,12 +453,24 @@ export const App: React.FC = () => {
 
   if (phase === 'faction_select') {
     return (
-      <FactionSelect
-        meta={meta}
-        selectedMythicLevel={mythicLevel}
-        onSelectMythicLevel={setMythicLevel}
-        onSelectFaction={handleSelectFaction}
-      />
+      <>
+        <FactionSelect
+          meta={meta}
+          selectedMythicLevel={mythicLevel}
+          dailyChallenge={todayDailyChallenge}
+          onSelectMythicLevel={setMythicLevel}
+          onSelectFaction={handleSelectFaction}
+          onStartDailyRaid={handleStartDailyRaid}
+          onOpenCodex={handleOpenCodex}
+        />
+        {showCodexModal && (
+          <CodexModal
+            meta={meta}
+            initialTab={codexInitialTab}
+            onClose={() => setShowCodexModal(false)}
+          />
+        )}
+      </>
     );
   }
 
@@ -304,10 +508,25 @@ export const App: React.FC = () => {
           <span className="brand-stage" style={{ color: currentBoss.themeColor }}>
             STAGE {currentBoss.stage} / {BOSSES.length} · {currentBoss.raidZone}
           </span>
+          {dailyDateKey && (
+            <span className="daily-top-pill">
+              <CalendarDays size={12} /> 일일 {dailyDateKey}
+            </span>
+          )}
           {mythicLevel > 0 && <span className="mythic-top-pill">신화 +{mythicLevel}</span>}
         </div>
 
         <div className="top-actions">
+          <button
+            type="button"
+            className="ghost-btn"
+            onClick={() => handleOpenCodex('codex')}
+            aria-label="도감 및 전적 열기"
+            title="증강 도감 · 전적"
+          >
+            <BookOpen size={14} />
+            <span>도감</span>
+          </button>
           <button
             type="button"
             className="ghost-btn"
@@ -380,9 +599,13 @@ export const App: React.FC = () => {
                 <p>{currentBoss.abilityDescription}</p>
               </div>
 
-              {gameState.mythicLevel > 0 && gameState.affixes.length > 0 && (
+              {gameState.affixes.length > 0 && (
                 <div className="mythic-battle-box">
-                  <div className="mythic-battle-head">신화 +{gameState.mythicLevel} 어픽스</div>
+                  <div className="mythic-battle-head">
+                    {dailyDateKey
+                      ? `일일 레이드 어픽스 (${dailyDateKey})`
+                      : `신화 +${gameState.mythicLevel} 어픽스`}
+                  </div>
                   <div className="mythic-battle-list">
                     {gameState.affixes.map((affixId) => {
                       const affix = MYTHIC_AFFIX_MAP[affixId];
@@ -838,8 +1061,18 @@ export const App: React.FC = () => {
                   })}
                 </div>
                 <div className="result-actions">
+                  {dailyDateKey && (
+                    <button
+                      type="button"
+                      className="ghost-btn daily-share-btn"
+                      onClick={handleCopyDailySummary}
+                    >
+                      {copiedDailySummary ? <Check size={14} /> : <Copy size={14} />}
+                      <span>{copiedDailySummary ? '일일 기록 복사됨' : '일일 기록 복사'}</span>
+                    </button>
+                  )}
                   <button type="button" className="primary-btn" onClick={handleRestartSameFaction}>
-                    같은 진영으로 새 원정
+                    {dailyDateKey ? '오늘 일일 시드 재도전' : '같은 진영으로 새 원정'}
                   </button>
                   <button type="button" className="ghost-btn" onClick={handleBackToLanding}>
                     초기화
@@ -861,6 +1094,16 @@ export const App: React.FC = () => {
                   증강 조합으로 다시 도전하세요!
                 </p>
                 <div className="result-actions">
+                  {dailyDateKey && (
+                    <button
+                      type="button"
+                      className="ghost-btn daily-share-btn"
+                      onClick={handleCopyDailySummary}
+                    >
+                      {copiedDailySummary ? <Check size={14} /> : <Copy size={14} />}
+                      <span>{copiedDailySummary ? '일일 기록 복사됨' : '일일 기록 복사'}</span>
+                    </button>
+                  )}
                   <button type="button" className="primary-btn" onClick={handleRestartSameFaction}>
                     다시 도전하기
                   </button>
@@ -872,6 +1115,14 @@ export const App: React.FC = () => {
             )}
           </div>
         </div>
+      )}
+      {/* Codex & Stats Dashboard Modal */}
+      {showCodexModal && (
+        <CodexModal
+          meta={meta}
+          initialTab={codexInitialTab}
+          onClose={() => setShowCodexModal(false)}
+        />
       )}
     </div>
   );

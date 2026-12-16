@@ -161,6 +161,7 @@ export interface GameState {
   faction: FactionId;
   mythicLevel: number;
   affixes: MythicAffixId[];
+  dailyDateKey?: string;
   pieces: Piece[];
   hazards: TileHazard[];
   turn: Side;

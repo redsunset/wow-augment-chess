@@ -368,7 +368,7 @@ export const App: React.FC = () => {
 
               <div className="boss-ability-box">
                 <div className="boss-ability-title">
-                  <span>보스 고유 기믹 · {currentBoss.abilityName}</span>
+                  <span>보스 고유 패턴 · {currentBoss.abilityName}</span>
                   {currentBoss.abilityInterval > 0 && (
                     <span className="cooldown-pill">
                       {currentBoss.abilityInterval -

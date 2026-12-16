@@ -52,7 +52,7 @@ export const BossIntroModal: React.FC<BossIntroModalProps> = ({
 
         <div className="boss-intro-ability">
           <div className="boss-intro-ability-head">
-            <span>보스 고유 기믹 · {boss.abilityName}</span>
+            <span>보스 고유 패턴 · {boss.abilityName}</span>
             {boss.abilityInterval > 0 ? (
               <span className="cooldown-pill">매 {boss.abilityInterval}턴 발동</span>
             ) : (

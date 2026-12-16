@@ -998,7 +998,6 @@ button {
 }
 
 .augment-card {
-  text-align: left;
   padding: 20px 18px;
   border-radius: 16px;
   border: 1.5px solid;
@@ -1006,8 +1005,16 @@ button {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 8px;
+  gap: 10px;
   transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.augment-card-body {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
 }
 
 .augment-card:hover {
@@ -1341,52 +1348,97 @@ button {
   }
 
   .modal-backdrop {
-    align-items: flex-start;
+    align-items: center;
     overflow-y: auto;
-    padding: 14px 12px 24px;
+    padding: 10px;
     -webkit-overflow-scrolling: touch;
   }
 
   .augment-modal {
-    padding: 18px 14px;
-    border-radius: 16px;
+    padding: 14px 12px;
+    border-radius: 14px;
     margin: auto 0;
   }
 
   .augment-modal-header {
-    margin-bottom: 16px;
+    margin-bottom: 10px;
+  }
+
+  .augment-eyebrow {
+    font-size: 11px;
+    margin-bottom: 3px;
   }
 
   .augment-modal-title {
-    font-size: 20px;
+    font-size: 17px;
+    margin-bottom: 2px;
   }
 
   .augment-modal-sub {
-    font-size: 12.5px;
+    font-size: 11.5px;
   }
 
   .augment-cards-grid {
     grid-template-columns: 1fr;
-    gap: 10px;
-    margin-bottom: 16px;
+    gap: 8px;
+    margin-bottom: 10px;
   }
 
   .augment-card {
-    padding: 14px;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    align-items: center;
+    text-align: left;
+    padding: 10px 12px;
+    gap: 10px;
+    border-radius: 12px;
   }
 
   .augment-icon-circle {
-    width: 46px;
-    height: 46px;
-    margin: 2px 0;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    flex-shrink: 0;
+  }
+
+  .augment-card-body {
+    align-items: flex-start;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .augment-card-top {
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .rarity-pill {
+    font-size: 10px;
+    padding: 1px 6px;
+  }
+
+  .class-pill {
+    font-size: 10px;
   }
 
   .augment-card-name {
-    font-size: 16px;
+    font-size: 14.5px;
+    line-height: 1.25;
+  }
+
+  .augment-card-eng,
+  .augment-card-tag {
+    display: none;
   }
 
   .augment-card-desc {
+    font-size: 11.5px;
+    line-height: 1.38;
+    margin-top: 1px;
+  }
+
+  .reroll-btn {
+    padding: 8px 14px;
     font-size: 12px;
   }
 

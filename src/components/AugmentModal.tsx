@@ -59,33 +59,35 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                 }}
                 onClick={() => onChoose(id)}
               >
-                <div className="augment-card-top">
-                  <span
-                    className="rarity-pill"
-                    style={{
-                      color: rarity.color,
-                      borderColor: rarity.border,
-                      background: rarity.bg,
-                    }}
-                  >
-                    {rarity.label}
-                  </span>
-                  <span className="class-pill">{aug.wowClass}</span>
-                </div>
-
                 <div
                   className="augment-icon-circle"
                   style={{ borderColor: rarity.border, background: rarity.bg }}
                 >
-                  <AugmentIcon iconKey={aug.iconKey} color={rarity.color} size={30} />
+                  <AugmentIcon iconKey={aug.iconKey} color={rarity.color} size={28} />
                 </div>
 
-                <h3 className="augment-card-name" style={{ color: rarity.color }}>
-                  {aug.name}
-                </h3>
-                <div className="augment-card-eng">{aug.englishName}</div>
-                <div className="augment-card-tag">{aug.shortTag}</div>
-                <p className="augment-card-desc">{aug.description}</p>
+                <div className="augment-card-body">
+                  <div className="augment-card-top">
+                    <span
+                      className="rarity-pill"
+                      style={{
+                        color: rarity.color,
+                        borderColor: rarity.border,
+                        background: rarity.bg,
+                      }}
+                    >
+                      {rarity.label}
+                    </span>
+                    <span className="class-pill">{aug.wowClass}</span>
+                  </div>
+
+                  <h3 className="augment-card-name" style={{ color: rarity.color }}>
+                    {aug.name}
+                  </h3>
+                  <div className="augment-card-eng">{aug.englishName}</div>
+                  <div className="augment-card-tag">{aug.shortTag}</div>
+                  <p className="augment-card-desc">{aug.description}</p>
+                </div>
               </button>
             );
           })}

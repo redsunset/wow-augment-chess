@@ -17,6 +17,24 @@
 - `vite.config.ts`, `.github/workflows/deploy.yml`, `.gitignore`
 
 ### 다음 할 일
-- GitHub 저장소(`wow-augment-chess`) 생성 후 `main` 브랜치 푸시 및 GitHub Pages 활성화(`https://redsunset.github.io/wow-augment-chess/`).
-- `redsunset.github.io` 메인 허브에 프로젝트 카드/링크 추가.
-- 플레이 테스트 후 밸런스 조정, 효과음/애니메이션, 추가 보스·증강 확장 검토.
+- Phase 1 단기 로드맵([docs/ROADMAP.md](./ROADMAP.md)) 우선 구현 (Web Audio 효과음, 모바일 액티브 스킬 고정 바, 보스 이동 궤적 강조).
+- 플레이 테스트 기반 밸런스 조정 및 추가 보스·시너지 확장.
+
+---
+
+## 2026-12-16 (2차) — GitHub Pages 배포, 모바일 UX 전면 개선 및 자동 저장 구현
+
+### 결론
+- **웹 배포 완료**: [`redsunset/wow-augment-chess`](https://github.com/redsunset/wow-augment-chess) 저장소 생성 및 GitHub Pages 라이브 배포(`https://redsunset.github.io/wow-augment-chess/`), `redsunset.github.io` 허브 연결 및 양쪽 `README.md` 작성.
+- **모바일 UX & 템포 개선**:
+  - 보스 AI 응수 딜레이를 `450ms → 1050ms`로 조정해 전투 흐름 가독성 향상.
+  - 모바일(`≤ 780px`)에서 증강 카드 3장과 리롤 버튼이 한 화면에 모두 들어오도록 가로형 컴팩트 카드로 개편.
+  - 보스전 시작 전 **보스 조우 브리핑 모달(`BossIntroModal`)** 및 상단 **`보스 정보`** 빠른 확인 버튼 추가.
+  - 터치 기기 기물 탭 인스펙터 연동, `touch-action: manipulation` 적용.
+- **새로고침 복구**: 버전 관리되는 `localStorage` 자동 저장·복원(`src/game/storage.ts`) 구현.
+- **로드맵 수립**: 단기/중기/장기 업데이트 계획을 [docs/ROADMAP.md](./ROADMAP.md)에 정리.
+
+### 주요 변경 파일
+- `src/components/BossIntroModal.tsx`, `src/components/AugmentModal.tsx`, `src/components/ChessBoard.tsx`
+- `src/game/storage.ts`, `src/App.tsx`, `src/styles.css`, `index.html`
+- `README.md`, `docs/ROADMAP.md`, `docs/WORKLOG.md`

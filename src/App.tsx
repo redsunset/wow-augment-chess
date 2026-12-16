@@ -30,22 +30,53 @@ import {
   hasAugment,
   rollAugmentChoices,
 } from './game/engine';
+import { clearSavedRun, loadRun, saveRun } from './game/storage';
 import { AugmentId, Coord, FactionId, GameState, Piece } from './game/types';
 
 type ScreenPhase = 'faction_select' | 'augment_draft' | 'battle';
 
 export const App: React.FC = () => {
-  const [phase, setPhase] = useState<ScreenPhase>('faction_select');
-  const [faction, setFaction] = useState<FactionId>('alliance');
-  const [stageIndex, setStageIndex] = useState<number>(0);
-  const [ownedAugments, setOwnedAugments] = useState<AugmentId[]>([]);
-  const [draftChoices, setDraftChoices] = useState<AugmentId[]>([]);
-  const [rerollsLeft, setRerollsLeft] = useState<number>(1);
-  const [gameState, setGameState] = useState<GameState | null>(null);
+  const initialSave = useMemo(() => loadRun(), []);
+
+  const [phase, setPhase] = useState<ScreenPhase>(initialSave?.phase ?? 'faction_select');
+  const [faction, setFaction] = useState<FactionId>(initialSave?.faction ?? 'alliance');
+  const [stageIndex, setStageIndex] = useState<number>(initialSave?.stageIndex ?? 0);
+  const [ownedAugments, setOwnedAugments] = useState<AugmentId[]>(
+    initialSave?.ownedAugments ?? []
+  );
+  const [draftChoices, setDraftChoices] = useState<AugmentId[]>(initialSave?.draftChoices ?? []);
+  const [rerollsLeft, setRerollsLeft] = useState<number>(initialSave?.rerollsLeft ?? 1);
+  const [gameState, setGameState] = useState<GameState | null>(initialSave?.gameState ?? null);
   const [selectedPieceId, setSelectedPieceId] = useState<string | null>(null);
   const [hoveredPiece, setHoveredPiece] = useState<Piece | null>(null);
   const [showBossIntro, setShowBossIntro] = useState<boolean>(false);
   const [bossIntroOpenedMidBattle, setBossIntroOpenedMidBattle] = useState<boolean>(false);
+
+  // Auto-save active run to localStorage (cleared on landing / run completion)
+  useEffect(() => {
+    if (phase === 'faction_select') {
+      clearSavedRun();
+      return;
+    }
+    if (
+      phase === 'battle' &&
+      gameState &&
+      (gameState.status === 'run_victory' || gameState.status === 'defeat')
+    ) {
+      clearSavedRun();
+      return;
+    }
+    saveRun({
+      version: 1,
+      phase,
+      faction,
+      stageIndex,
+      ownedAugments,
+      draftChoices,
+      rerollsLeft,
+      gameState,
+    });
+  }, [phase, faction, stageIndex, ownedAugments, draftChoices, rerollsLeft, gameState]);
 
   // Start a new run with chosen faction -> first augment draft
   const handleSelectFaction = (chosen: FactionId) => {

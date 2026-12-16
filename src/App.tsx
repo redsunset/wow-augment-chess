@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { AugmentIcon } from './components/AugmentIcon';
 import { AugmentModal } from './components/AugmentModal';
+import { BossIntroModal } from './components/BossIntroModal';
 import { ChessBoard } from './components/ChessBoard';
 import { FactionSelect } from './components/FactionSelect';
 import { chooseBossMove } from './game/ai';
@@ -43,6 +44,8 @@ export const App: React.FC = () => {
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [selectedPieceId, setSelectedPieceId] = useState<string | null>(null);
   const [hoveredPiece, setHoveredPiece] = useState<Piece | null>(null);
+  const [showBossIntro, setShowBossIntro] = useState<boolean>(false);
+  const [bossIntroOpenedMidBattle, setBossIntroOpenedMidBattle] = useState<boolean>(false);
 
   // Start a new run with chosen faction -> first augment draft
   const handleSelectFaction = (chosen: FactionId) => {
@@ -68,6 +71,8 @@ export const App: React.FC = () => {
     const initial = createStageState(faction, stageIndex, nextAugments);
     setGameState(initial);
     setSelectedPieceId(null);
+    setBossIntroOpenedMidBattle(false);
+    setShowBossIntro(true);
     setPhase('battle');
   };
 
@@ -188,6 +193,20 @@ export const App: React.FC = () => {
         </div>
 
         <div className="top-actions">
+          {phase === 'battle' && gameState && (
+            <button
+              type="button"
+              className="ghost-btn boss-info-btn"
+              style={{ borderColor: `${currentBoss.themeColor}66`, color: currentBoss.themeColor }}
+              onClick={() => {
+                setBossIntroOpenedMidBattle(true);
+                setShowBossIntro(true);
+              }}
+            >
+              <Flame size={14} />
+              <span>보스 정보</span>
+            </button>
+          )}
           <button type="button" className="ghost-btn" onClick={handleRestartSameFaction}>
             <RotateCcw size={15} />
             <span>새 런</span>
@@ -455,6 +474,15 @@ export const App: React.FC = () => {
           rerollsLeft={rerollsLeft}
           onChoose={handleChooseAugment}
           onReroll={handleRerollAugments}
+        />
+      )}
+
+      {/* Boss Intro / Info Modal */}
+      {phase === 'battle' && showBossIntro && gameState && gameState.status === 'playing' && (
+        <BossIntroModal
+          stageIndex={stageIndex}
+          isMidBattle={bossIntroOpenedMidBattle}
+          onClose={() => setShowBossIntro(false)}
         />
       )}
 
